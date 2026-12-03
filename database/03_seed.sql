@@ -1,297 +1,476 @@
 -- ============================================================================
--- PROYECTO: Tutor Inteligente de Micro-Aprendizaje Adaptativo (Enfoque SABD)
+-- PROYECTO: Solzen — Tutor Inteligente de Micro-Aprendizaje Adaptativo
 -- ARCHIVO : 03_seed.sql
--- OBJETIVO: Datos semilla realistas y coherentes con el motor adaptativo.
--- REQUIERE: 01_schema.sql y 02_views.sql
---
--- CONTENIDO
---   * 1 docente y 2 estudiantes (María inicia desde cero; Carlos ya completó
---     las lecciones 1 y 2 del Módulo 1).
---   * 1 aula: SABD Sección D2 (código SABD-2026-D2).
---   * 5 módulos del plan curricular; el Módulo 1 está completamente poblado
---     con 3 lecciones y 15 ejercicios (6 fáciles, 6 medios y 3 difíciles).
---   * Historial de intentos de Carlos que justifica su dominio (70.00) y XP.
---   * Catálogo de insignias y logros desbloqueados.
---
--- SEGURIDAD: los password_hash son marcadores de posición de demo. En
--- producción deben generarse con bcrypt/Argon2 y nunca almacenarse en texto
--- plano. No se incluyen credenciales reales en este archivo.
+-- GENERADO: tools/content/generate_seed.py
+-- OBJETIVO: Datos demo de SABD + Fundamentos de Programación.
+-- REQUIERE: 01_schema.sql y 04_triggers.sql
 -- ============================================================================
 
 BEGIN;
 
--- ---------------------------------------------------------------------------
--- 1. ROLES
--- ---------------------------------------------------------------------------
+-- 1. ROLES ---------------------------------------------------------------
 INSERT INTO roles (id, nombre) OVERRIDING SYSTEM VALUE VALUES
     (1, 'ESTUDIANTE'),
     (2, 'DOCENTE'),
     (3, 'ADMIN');
 
--- ---------------------------------------------------------------------------
--- 2. USUARIOS (1 docente + 2 estudiantes)
--- ---------------------------------------------------------------------------
+-- 2. USUARIOS -------------------------------------------------------------
 INSERT INTO usuarios
     (id, rol_id, nombre_completo, correo, password_hash, activo, creado_en)
 OVERRIDING SYSTEM VALUE VALUES
-    (1, 2, 'Prof. Docente Demo', 'docente.demo@sabd.edu.ve',
-     '$2b$12$DEMO_ONLY_REPLACE_WITH_BCRYPT_HASH', TRUE, NOW() - INTERVAL '90 days'),
-    (2, 1, 'María González', 'maria.gonzalez@sabd.edu.ve',
-     '$2b$12$DEMO_ONLY_REPLACE_WITH_BCRYPT_HASH', TRUE, NOW() - INTERVAL '60 days'),
-    (3, 1, 'Carlos Pérez', 'carlos.perez@sabd.edu.ve',
-     '$2b$12$DEMO_ONLY_REPLACE_WITH_BCRYPT_HASH', TRUE, NOW() - INTERVAL '60 days');
+    (1, 2, 'Prof. Edwin Flores', 'edwin.flores@solzen.local', NULL, TRUE, NOW() - INTERVAL '120 days'),
+    (2, 2, 'Prof. Ana Torres', 'ana.torres@solzen.local', NULL, TRUE, NOW() - INTERVAL '100 days'),
+    (3, 1, 'Carlos Pérez', 'carlos.perez@solzen.local', NULL, TRUE, NOW() - INTERVAL '90 days'),
+    (4, 1, 'Ana Rodríguez', 'ana.rodriguez@solzen.local', NULL, TRUE, NOW() - INTERVAL '80 days'),
+    (5, 1, 'María González', 'maria.gonzalez@solzen.local', NULL, TRUE, NOW() - INTERVAL '70 days');
 
--- ---------------------------------------------------------------------------
--- 3. AULA E INSCRIPCIONES
--- ---------------------------------------------------------------------------
-INSERT INTO aulas
-    (id, docente_id, nombre, codigo_acceso, periodo_academico, activa, creado_en)
+-- 3. INSIGNIAS -------------------------------------------------------------
+INSERT INTO insignias (id, codigo, nombre, descripcion, icono)
 OVERRIDING SYSTEM VALUE VALUES
-    (1, 1, 'SABD Sección D2', 'SABD-2026-D2', '2026-II', TRUE,
-     NOW() - INTERVAL '30 days');
+    (1, 'PRIMER_PASO', 'Primer paso', 'Completa tu primera lección.', 'flag'),
+    (2, 'RACHA_3', 'Constancia', 'Mantén una racha de 3 días consecutivos.', 'local_fire_department'),
+    (3, 'EXPLORADOR_BD', 'Explorador de BD', 'Completa un módulo completo.', 'explore'),
+    (4, 'MAESTRO_SQL', 'Maestro SQL', 'Completa el módulo de SQL Esencial.', 'code');
 
-INSERT INTO aula_estudiantes (aula_id, estudiante_id, fecha_inscripcion) VALUES
-    (1, 2, NOW() - INTERVAL '28 days'),
-    (1, 3, NOW() - INTERVAL '28 days');
-
--- ---------------------------------------------------------------------------
--- 4. MÓDULOS DEL PLAN CURRICULAR SABD
---    Solo el Módulo 1 tiene contenido completo en este MVP.
--- ---------------------------------------------------------------------------
-INSERT INTO modulos (id, titulo, descripcion, orden, icono, activo)
+-- 4. MATERIAS --------------------------------------------------------------
+INSERT INTO materias
+    (id, docente_id, nombre, descripcion, codigo_acceso, periodo_academico, icono, color, activa, creado_en)
 OVERRIDING SYSTEM VALUE VALUES
-    (1, 'Fundamentos de BD y SGBD',
-     'Datos vs. información, arquitectura de un SGBD y modelos de bases de datos.',
-     1, 'storage', TRUE),
-    (2, 'Modelo Entidad-Relación (E-R)',
-     'Entidades, atributos, claves y cardinalidades del modelo conceptual.',
-     2, 'account_tree', TRUE),
-    (3, 'Normalización Relacional',
-     'Primera, segunda y tercera forma normal para eliminar redundancias.',
-     3, 'schema', TRUE),
-    (4, 'SQL Esencial (DDL y DML)',
-     'CREATE TABLE, INSERT, UPDATE, DELETE y consultas SELECT con WHERE.',
-     4, 'code', TRUE),
-    (5, 'Consultas Avanzadas e Integridad',
-     'JOIN, GROUP BY, HAVING, transacciones ACID e índices.',
-     5, 'insights', TRUE);
+    (1, 1, 'SABD — Sistemas Administradores de Bases de Datos',
+     'Fundamentos, modelo E-R, normalización, SQL y consultas avanzadas.',
+     'SABD-2026-D2', '2026-II', 'storage', '#5A5BD6', TRUE, NOW() - INTERVAL '40 days'),
+    (2, 2, 'Fundamentos de Programación',
+     'Variables, tipos de datos, condicionales y bucles.',
+     'PROG-2026-I', '2026-II', 'terminal', '#19B394', TRUE, NOW() - INTERVAL '30 days');
 
--- ---------------------------------------------------------------------------
--- 5. LECCIONES DEL MÓDULO 1
--- ---------------------------------------------------------------------------
+-- 5. INSCRIPCIONES ---------------------------------------------------------
+INSERT INTO materia_estudiantes (materia_id, estudiante_id, fecha_inscripcion) VALUES
+    (1, 3, NOW() - INTERVAL '28 days'),
+    (1, 4, NOW() - INTERVAL '28 days'),
+    (1, 5, NOW() - INTERVAL '28 days'),
+    (2, 3, NOW() - INTERVAL '20 days');
+
+-- 6. MÓDULOS ---------------------------------------------------------------
+INSERT INTO modulos (id, materia_id, titulo, descripcion, orden, icono, activo)
+OVERRIDING SYSTEM VALUE VALUES
+    (1, 1, 'Fundamentos de BD y SGBD', 'Datos vs. información, arquitectura de un SGBD y modelos de bases de datos.', 1, 'storage', TRUE),
+    (2, 1, 'Modelo Entidad-Relación (E-R)', 'Entidades, atributos, relaciones, claves y cardinalidades del modelo conceptual.', 2, 'account_tree', TRUE),
+    (3, 1, 'Normalización Relacional', 'Primera, segunda y tercera forma normal para eliminar redundancias y anomalías.', 3, 'schema', TRUE),
+    (4, 1, 'SQL Esencial (DDL y DML)', 'CREATE TABLE, INSERT, UPDATE, DELETE y consultas SELECT con WHERE.', 4, 'code', TRUE),
+    (5, 1, 'Consultas Avanzadas e Integridad', 'JOIN, GROUP BY, HAVING, transacciones ACID, índices y bloqueos.', 5, 'insights', TRUE),
+    (6, 2, 'Fundamentos de Programación', 'Variables, tipos de datos, condicionales y bucles.', 1, 'terminal', TRUE);
+
+-- 7. LECCIONES -------------------------------------------------------------
 INSERT INTO lecciones
-    (id, modulo_id, titulo, resumen_teorico, orden, xp_recompensa)
+    (id, modulo_id, titulo, resumen_teorico, orden, xp_recompensa, activo)
 OVERRIDING SYSTEM VALUE VALUES
-    (1, 1, 'Datos, información y bases de datos',
-     'Un dato es un hecho sin contexto; la información surge al procesarlo. Una base de datos organiza datos relacionados y un SGBD los administra con integridad.',
-     1, 20),
-    (2, 1, 'Arquitectura y componentes de un SGBD',
-     'El SGBD incluye gestor de almacenamiento, procesador de consultas, optimizador, gestor de transacciones y catálogo de metadatos. Su meta es garantizar ACID y acceso eficiente.',
-     2, 25),
-    (3, 1, 'Modelos de bases de datos',
-     'El modelo relacional usa tablas, filas y columnas. Existen también modelos jerárquicos, en red, orientados a documentos y a grafos, cada uno con ventajas según el dominio.',
-     3, 30);
+    (1, 1, 'Datos, información y bases de datos', 'Un dato es un hecho sin contexto; la información surge al procesarlo. Una base de datos organiza datos relacionados y un SGBD los administra con integridad.', 1, 20, TRUE),
+    (2, 1, 'Arquitectura y componentes de un SGBD', 'El SGBD incluye gestor de almacenamiento, procesador de consultas, optimizador, gestor de transacciones y catálogo de metadatos. Su meta es garantizar ACID y acceso eficiente.', 2, 25, TRUE),
+    (3, 1, 'Modelos de bases de datos', 'El modelo relacional usa tablas, filas y columnas. Existen también modelos jerárquicos, en red, orientados a documentos y a grafos, cada uno con ventajas según el dominio.', 3, 30, TRUE),
+    (4, 2, 'Entidades, atributos y relaciones', 'Una entidad es un objeto del dominio; sus atributos la describen y las relaciones la conectan con otras entidades.', 1, 20, TRUE),
+    (5, 2, 'Claves y cardinalidades', 'La clave primaria identifica cada fila. Las claves foráneas conectan tablas y las cardinalidades describen cuántas instancias participan en una relación.', 2, 25, TRUE),
+    (6, 3, '1FN y 2FN', '1FN exige valores atómicos; 2FN elimina dependencias parciales cuando la clave es compuesta.', 1, 25, TRUE),
+    (7, 3, '3FN y dependencias transitivas', '3FN elimina dependencias transitivas: ningún atributo no clave debe depender de otro atributo no clave.', 2, 30, TRUE),
+    (8, 4, 'DDL y DML básico', 'DDL define estructuras (CREATE/ALTER/DROP); DML manipula datos (INSERT/UPDATE/DELETE/SELECT).', 1, 20, TRUE),
+    (9, 4, 'SELECT y WHERE', 'SELECT recupera columnas; FROM indica la tabla; WHERE filtra filas; ORDER BY ordena el resultado.', 2, 25, TRUE),
+    (10, 5, 'JOIN y agrupación', 'JOIN combina tablas; GROUP BY agrupa filas y HAVING filtra grupos.', 1, 30, TRUE),
+    (11, 5, 'ACID, índices y bloqueos', 'ACID protege las transacciones; los índices aceleran consultas; los bloqueos y el aislamiento manejan la concurrencia.', 2, 35, TRUE),
+    (12, 6, 'Variables y tipos de datos', 'Una variable almacena un valor; los tipos definen qué clase de valor puede contener.', 1, 20, TRUE),
+    (13, 6, 'Condicionales y bucles', 'if/else toma decisiones; for y while repiten bloques.', 2, 25, TRUE);
 
--- ---------------------------------------------------------------------------
--- 6. EJERCICIOS DEL MÓDULO 1 (15: dificultad 1 = fácil, 2 = media, 3 = difícil)
--- ---------------------------------------------------------------------------
+-- 8. EJERCICIOS ------------------------------------------------------------
 INSERT INTO ejercicios
     (id, leccion_id, tipo_ejercicio, nivel_dificultad, enunciado,
      fragmento_codigo, tiempo_estimado_seg, explicacion_pedagogica, activo)
 OVERRIDING SYSTEM VALUE VALUES
-    -- Lección 1: Datos, información y bases de datos
-    (1, 1, 'MULTIPLE_CHOICE', 1, '¿Qué es un dato?', NULL, 25,
-     'Un dato es la representación simbólica de un hecho (por ejemplo, «18»). Solo se convierte en información cuando se procesa y se le da contexto (por ejemplo, «18 estudiantes aprobaron»).', TRUE),
-    (2, 1, 'TRUE_FALSE', 1, 'Una base de datos es un conjunto organizado de datos relacionados que permite almacenarlos y consultarlos de forma estructurada.', NULL, 20,
-     'Una base de datos organiza datos relacionados y facilita su almacenamiento, búsqueda y actualización; el SGBD es el software que la administra.', TRUE),
-    (3, 1, 'MULTIPLE_CHOICE', 2, '¿Cuál es la diferencia principal entre dato e información?', NULL, 30,
-     'Los datos son la materia prima; la información es el resultado de procesarlos y contextualizarlos para que sean útiles en una decisión.', TRUE),
-    (4, 1, 'MULTIPLE_CHOICE', 2, '¿Cuál de las siguientes NO es una ventaja de usar una base de datos frente a archivos sueltos?', NULL, 35,
-     'Duplicar datos es precisamente el problema que una base de datos busca evitar. Reducir redundancia, compartir datos y garantizar integridad sí son ventajas reales.', TRUE),
-    (5, 1, 'TRUE_FALSE', 3, 'En un archivo de texto plano, el sistema operativo garantiza automáticamente la integridad referencial entre registros.', NULL, 30,
-     'Los archivos planos no tienen un motor que valide relaciones. La integridad referencial se logra con restricciones de clave foránea en un SGBD relacional.', TRUE),
-    -- Lección 2: Arquitectura y componentes de un SGBD
-    (6, 2, 'MULTIPLE_CHOICE', 1, '¿Qué significa la sigla SGBD?', NULL, 20,
-     'SGBD significa Sistema Gestor de Bases de Datos (DBMS en inglés). Es el software que define, administra y consulta la base de datos.', TRUE),
-    (7, 2, 'TRUE_FALSE', 1, 'El SGBD es el software que permite definir, administrar y consultar una base de datos.', NULL, 20,
-     'El SGBD actúa como intermediario entre los usuarios o aplicaciones y los datos almacenados.', TRUE),
-    (8, 2, 'MULTIPLE_CHOICE', 2, '¿Qué componente del SGBD interpreta una consulta SQL y elige un plan de ejecución eficiente?', NULL, 30,
-     'El optimizador analiza alternativas de acceso (índices, orden de JOIN, etc.) y selecciona el plan con menor costo estimado.', TRUE),
-    (9, 2, 'FILL_SQL', 2, 'Completa la cláusula que permite filtrar filas en una consulta SQL.',
-     'SELECT * FROM estudiantes ___ nivel = 3;', 30,
-     'WHERE filtra filas antes de agrupar. HAVING filtra grupos después de GROUP BY.', TRUE),
-    (10, 2, 'MULTIPLE_CHOICE', 3, '¿Cuál es la función principal del gestor de transacciones de un SGBD?', NULL, 35,
-     'El gestor de transacciones asegura atomicidad, consistencia, aislamiento y durabilidad (ACID), incluso ante fallos o concurrencia.', TRUE),
-    -- Lección 3: Modelos de bases de datos
-    (11, 3, 'MULTIPLE_CHOICE', 1, '¿Qué representa el modelo relacional?', NULL, 25,
-     'El modelo relacional, propuesto por E. F. Codd, organiza los datos en relaciones (tablas) y usa álgebra relacional para consultarlos.', TRUE),
-    (12, 3, 'TRUE_FALSE', 1, 'En el modelo relacional, una fila representa una entidad o registro y una columna representa un atributo.', NULL, 20,
-     'Cada fila (tupla) es una instancia de la entidad y cada columna (atributo) describe una propiedad de esa entidad.', TRUE),
-    (13, 3, 'MULTIPLE_CHOICE', 2, '¿Qué tipo de modelo de datos organiza la información en documentos con estructura flexible?', NULL, 30,
-     'Los modelos orientados a documentos, como MongoDB, guardan documentos semiestructurados (JSON/BSON) sin un esquema rígido de tablas.', TRUE),
-    (14, 3, 'FILL_SQL', 2, 'Completa la cláusula que ordena los resultados de una consulta.',
-     'SELECT * FROM modulos ___ orden;', 30,
-     'ORDER BY ordena el resultado por una o más columnas, de forma ascendente (ASC) o descendente (DESC).', TRUE),
-    (15, 3, 'MULTIPLE_CHOICE', 3, 'La tabla estudiantes tiene una columna aula_id que referencia aulas.id. ¿Qué tipo de clave es aula_id?', NULL, 35,
-     'Una clave foránea referencia la clave primaria de otra tabla y garantiza la integridad referencial entre ambas.', TRUE);
+    (1, 1, 'MULTIPLE_CHOICE', 1, '¿Qué es un dato?', NULL, 25, 'Un dato es la representación simbólica de un hecho (por ejemplo, «18»). Solo se convierte en información cuando se procesa y se le da contexto.', TRUE),
+    (2, 1, 'TRUE_FALSE', 1, 'Una base de datos es un conjunto organizado de datos relacionados que permite almacenarlos y consultarlos de forma estructurada.', NULL, 20, 'Una base de datos organiza datos relacionados y facilita su almacenamiento, búsqueda y actualización; el SGBD es el software que la administra.', TRUE),
+    (3, 1, 'MULTIPLE_CHOICE', 2, '¿Cuál es la diferencia principal entre dato e información?', NULL, 30, 'Los datos son la materia prima; la información es el resultado de procesarlos y contextualizarlos para que sean útiles en una decisión.', TRUE),
+    (4, 1, 'MULTIPLE_CHOICE', 2, '¿Cuál de las siguientes NO es una ventaja de usar una base de datos frente a archivos sueltos?', NULL, 35, 'Duplicar datos es precisamente el problema que una base de datos busca evitar. Reducir redundancia, compartir datos y garantizar integridad sí son ventajas reales.', TRUE),
+    (5, 1, 'TRUE_FALSE', 3, 'En un archivo de texto plano, el sistema operativo garantiza automáticamente la integridad referencial entre registros.', NULL, 30, 'Los archivos planos no tienen un motor que valide relaciones. La integridad referencial se logra con restricciones de clave foránea en un SGBD relacional.', TRUE),
+    (6, 2, 'MULTIPLE_CHOICE', 1, '¿Qué significa la sigla SGBD?', NULL, 20, 'SGBD significa Sistema Gestor de Bases de Datos (DBMS en inglés). Es el software que define, administra y consulta la base de datos.', TRUE),
+    (7, 2, 'TRUE_FALSE', 1, 'El SGBD es el software que permite definir, administrar y consultar una base de datos.', NULL, 20, 'El SGBD actúa como intermediario entre los usuarios o aplicaciones y los datos almacenados.', TRUE),
+    (8, 2, 'MULTIPLE_CHOICE', 2, '¿Qué componente del SGBD interpreta una consulta SQL y elige un plan de ejecución eficiente?', NULL, 30, 'El optimizador analiza alternativas de acceso (índices, orden de JOIN, etc.) y selecciona el plan con menor costo estimado.', TRUE),
+    (9, 2, 'FILL_SQL', 2, 'Completa la cláusula que permite filtrar filas en una consulta SQL.', 'SELECT * FROM estudiantes ___ nivel = 3;', 30, 'WHERE filtra filas antes de agrupar. HAVING filtra grupos después de GROUP BY.', TRUE),
+    (10, 2, 'MULTIPLE_CHOICE', 3, '¿Cuál es la función principal del gestor de transacciones de un SGBD?', NULL, 35, 'El gestor de transacciones asegura atomicidad, consistencia, aislamiento y durabilidad (ACID), incluso ante fallos o concurrencia.', TRUE),
+    (11, 3, 'MULTIPLE_CHOICE', 1, '¿Qué representa el modelo relacional?', NULL, 25, 'El modelo relacional, propuesto por E. F. Codd, organiza los datos en relaciones (tablas) y usa álgebra relacional para consultarlos.', TRUE),
+    (12, 3, 'TRUE_FALSE', 1, 'En el modelo relacional, una fila representa una entidad o registro y una columna representa un atributo.', NULL, 20, 'Cada fila (tupla) es una instancia de la entidad y cada columna (atributo) describe una propiedad de esa entidad.', TRUE),
+    (13, 3, 'MULTIPLE_CHOICE', 2, '¿Qué tipo de modelo de datos organiza la información en documentos con estructura flexible?', NULL, 30, 'Los modelos orientados a documentos, como MongoDB, guardan documentos semiestructurados (JSON/BSON) sin un esquema rígido de tablas.', TRUE),
+    (14, 3, 'FILL_SQL', 2, 'Completa la cláusula que ordena los resultados de una consulta.', 'SELECT * FROM modulos ___ orden;', 30, 'ORDER BY ordena el resultado por una o más columnas, de forma ascendente (ASC) o descendente (DESC).', TRUE),
+    (15, 3, 'MULTIPLE_CHOICE', 3, 'La tabla estudiantes tiene una columna aula_id que referencia aulas.id. ¿Qué tipo de clave es aula_id?', NULL, 35, 'Una clave foránea referencia la clave primaria de otra tabla y garantiza la integridad referencial entre ambas.', TRUE),
+    (16, 4, 'MULTIPLE_CHOICE', 1, '¿Qué es una entidad en el modelo E-R?', NULL, 25, 'Una entidad representa un objeto o concepto del dominio (estudiante, materia, préstamo) que tiene existencia propia y se describe con atributos.', TRUE),
+    (17, 4, 'TRUE_FALSE', 1, 'Una relación en el modelo E-R asocia entidades entre sí.', NULL, 20, 'Las relaciones describen cómo se vinculan las entidades: un estudiante se inscribe en una materia, un cliente realiza un pedido, etc.', TRUE),
+    (18, 4, 'MULTIPLE_CHOICE', 2, '¿Qué es un atributo?', NULL, 30, 'Un atributo es una propiedad o característica de una entidad o relación, como el nombre o la fecha de nacimiento de un estudiante.', TRUE),
+    (19, 4, 'MULTIPLE_CHOICE', 2, '¿Cuál es un ejemplo de atributo multivaluado?', NULL, 30, 'Un atributo multivaluado puede tener varios valores para una misma entidad, como los teléfonos de un estudiante. En el modelo relacional se separa en otra tabla para cumplir 1FN.', TRUE),
+    (20, 4, 'FILL_SQL', 3, 'En el modelo relacional, una entidad se transforma en una ___.', NULL, 30, 'Cada entidad del modelo conceptual se convierte en una tabla; sus atributos se convierten en columnas y sus instancias en filas.', TRUE),
+    (21, 5, 'MULTIPLE_CHOICE', 1, '¿Qué es una clave primaria?', NULL, 25, 'La clave primaria es el atributo o conjunto de atributos que identifica de forma única cada fila de una tabla.', TRUE),
+    (22, 5, 'TRUE_FALSE', 1, 'Una tabla puede tener varias claves candidatas, pero una sola clave primaria.', NULL, 20, 'Pueden existir varias claves candidatas (columnas o combinaciones únicas), pero se elige una como clave primaria.', TRUE),
+    (23, 5, 'MULTIPLE_CHOICE', 2, '¿Qué significa una cardinalidad 1:N?', NULL, 30, 'En una relación 1:N, una fila de la entidad A se relaciona con muchas filas de B, pero cada fila de B se relaciona con una sola fila de A.', TRUE),
+    (24, 5, 'MULTIPLE_CHOICE', 2, '¿Cómo se resuelve una relación N:M en el modelo relacional?', NULL, 30, 'Una relación N:M se transforma en una tabla intermedia (tabla puente) que contiene las claves de ambas entidades.', TRUE),
+    (25, 5, 'FILL_SQL', 3, 'La clave que referencia la clave primaria de otra tabla se llama clave ___.', NULL, 30, 'La clave foránea (FK) referencia la clave primaria de otra tabla y garantiza la integridad referencial.', TRUE),
+    (26, 6, 'MULTIPLE_CHOICE', 2, '¿Qué exige la Primera Forma Normal (1FN)?', NULL, 30, '1FN exige que cada columna contenga un valor atómico y que no existan grupos repetitivos.', TRUE),
+    (27, 6, 'TRUE_FALSE', 2, 'Guardar varios teléfonos en una sola columna separados por comas cumple 1FN.', NULL, 25, 'No cumple 1FN: la columna contiene múltiples valores. Se debe crear una tabla de teléfonos relacionada.', TRUE),
+    (28, 6, 'MULTIPLE_CHOICE', 3, '¿Qué es una dependencia parcial?', NULL, 35, 'Una dependencia parcial ocurre cuando un atributo no clave depende solo de una parte de una clave primaria compuesta.', TRUE),
+    (29, 6, 'MULTIPLE_CHOICE', 3, 'Una tabla con PK compuesta (pedido_id, producto_id) y el atributo nombre_producto que depende solo de producto_id viola...', NULL, 35, 'nombre_producto depende solo de parte de la clave compuesta, así que hay una dependencia parcial y se viola 2FN.', TRUE),
+    (30, 6, 'FILL_SQL', 3, 'Para eliminar un grupo repetitivo se crea una nueva ___.', NULL, 30, 'Los grupos repetitivos se eliminan separando los valores en una nueva tabla relacionada.', TRUE),
+    (31, 7, 'MULTIPLE_CHOICE', 3, '¿Qué elimina la Tercera Forma Normal (3FN)?', NULL, 35, '3FN elimina las dependencias transitivas entre atributos no clave.', TRUE),
+    (32, 7, 'TRUE_FALSE', 3, 'Una dependencia transitiva ocurre cuando un atributo no clave depende de otro atributo no clave.', NULL, 30, 'Sí: si A → B y B → C, donde A es la clave y B no lo es, entonces C depende transitivamente de A.', TRUE),
+    (33, 7, 'MULTIPLE_CHOICE', 4, 'En empleado(id, nombre, depto_id, depto_nombre), ¿qué dependencia viola 3FN?', NULL, 40, 'depto_nombre depende de depto_id, que no es clave; depto_nombre depende transitivamente de id. Se separa en una tabla departamentos.', TRUE),
+    (34, 7, 'MULTIPLE_CHOICE', 4, '¿Qué forma normal se alcanza después de eliminar las dependencias transitivas?', NULL, 35, 'Después de 1FN y 2FN, eliminar dependencias transitivas lleva a 3FN.', TRUE),
+    (35, 7, 'ORDER_QUERY', 4, 'Ordena el proceso de normalización.', NULL, 40, 'El orden es 1FN (atomicidad), 2FN (dependencias parciales) y 3FN (dependencias transitivas).', TRUE),
+    (36, 8, 'MULTIPLE_CHOICE', 1, '¿Qué sentencia crea una tabla?', NULL, 20, 'CREATE TABLE define una nueva tabla con sus columnas, tipos y restricciones.', TRUE),
+    (37, 8, 'TRUE_FALSE', 1, 'INSERT INTO agrega nuevas filas a una tabla.', NULL, 20, 'INSERT INTO inserta una o varias filas nuevas en una tabla.', TRUE),
+    (38, 8, 'MULTIPLE_CHOICE', 2, '¿Qué sentencia modifica filas existentes?', NULL, 25, 'UPDATE modifica los valores de las filas que cumplen una condición.', TRUE),
+    (39, 8, 'MULTIPLE_CHOICE', 2, '¿Qué sentencia elimina filas?', NULL, 25, 'DELETE elimina filas. DROP elimina la tabla completa, que es otra operación.', TRUE),
+    (40, 8, 'FILL_SQL', 2, 'Completa la restricción que define la clave primaria.', 'CREATE TABLE estudiantes (id INT ___ KEY, nombre VARCHAR(100));', 30, 'PRIMARY KEY declara la columna como clave primaria de la tabla.', TRUE),
+    (41, 9, 'MULTIPLE_CHOICE', 1, '¿Qué hace SELECT?', NULL, 20, 'SELECT consulta y recupera datos de una o varias tablas.', TRUE),
+    (42, 9, 'TRUE_FALSE', 1, 'WHERE filtra filas antes de agrupar.', NULL, 20, 'WHERE se aplica a las filas antes de GROUP BY; HAVING se aplica a los grupos después.', TRUE),
+    (43, 9, 'MULTIPLE_CHOICE', 2, '¿Qué cláusula ordena el resultado?', NULL, 25, 'ORDER BY ordena el resultado por una o más columnas.', TRUE),
+    (44, 9, 'FILL_SQL', 2, 'Completa para ordenar el resultado de forma ascendente.', 'SELECT * FROM estudiantes ORDER BY nombre ___;', 25, 'ASC ordena de forma ascendente; DESC, de forma descendente.', TRUE),
+    (45, 9, 'ORDER_QUERY', 3, 'Ordena la consulta que lista estudiantes con nivel mayor a 3, ordenados por nombre.', NULL, 35, 'El orden de las cláusulas es SELECT, FROM, WHERE y ORDER BY.', TRUE),
+    (46, 10, 'MULTIPLE_CHOICE', 2, '¿Qué devuelve un INNER JOIN?', NULL, 30, 'INNER JOIN devuelve solo las filas que tienen coincidencia en ambas tablas.', TRUE),
+    (47, 10, 'MULTIPLE_CHOICE', 2, '¿Qué devuelve un LEFT JOIN?', NULL, 30, 'LEFT JOIN devuelve todas las filas de la tabla izquierda y las coincidencias de la derecha; si no hay coincidencia, rellena con NULL.', TRUE),
+    (48, 10, 'MULTIPLE_CHOICE', 3, '¿Para qué sirve GROUP BY?', NULL, 35, 'GROUP BY agrupa filas que comparten valores para calcular agregados como COUNT, SUM o AVG.', TRUE),
+    (49, 10, 'MULTIPLE_CHOICE', 3, '¿Cuál es la diferencia entre WHERE y HAVING?', NULL, 35, 'WHERE filtra filas antes de agrupar; HAVING filtra grupos después de GROUP BY.', TRUE),
+    (50, 10, 'ORDER_QUERY', 4, 'Ordena la consulta que cuenta intentos por estudiante y muestra los que tienen más de 5.', NULL, 40, 'Primero SELECT y FROM, luego JOIN, después GROUP BY y finalmente HAVING.', TRUE),
+    (51, 11, 'MULTIPLE_CHOICE', 2, '¿Qué significa ACID?', NULL, 30, 'ACID: Atomicidad, Consistencia, Aislamiento y Durabilidad.', TRUE),
+    (52, 11, 'TRUE_FALSE', 2, 'La atomicidad garantiza que una transacción se aplica completa o no se aplica.', NULL, 25, 'La atomicidad es todo o nada: si una parte falla, se revierte toda la transacción.', TRUE),
+    (53, 11, 'MULTIPLE_CHOICE', 3, '¿Cuál es el propósito principal de un índice?', NULL, 35, 'Un índice acelera las búsquedas a costa de espacio y de un poco de trabajo extra en las escrituras.', TRUE),
+    (54, 11, 'MULTIPLE_CHOICE', 3, '¿Qué problema describe una lectura fantasma (phantom read)?', NULL, 35, 'Una lectura fantasma ocurre cuando una transacción ve filas nuevas insertadas por otra transacción que cumplen su condición.', TRUE),
+    (55, 11, 'MULTIPLE_CHOICE', 4, '¿Qué es un deadlock?', NULL, 40, 'Un deadlock ocurre cuando dos o más transacciones se bloquean mutuamente esperando recursos que la otra retiene.', TRUE),
+    (56, 12, 'MULTIPLE_CHOICE', 1, '¿Qué es una variable?', NULL, 20, 'Una variable es un espacio con nombre que almacena un valor que puede cambiar durante la ejecución.', TRUE),
+    (57, 12, 'TRUE_FALSE', 1, 'Un tipo de dato entero almacena números sin decimales.', NULL, 20, 'Los enteros (int) almacenan números sin parte decimal; los flotantes manejan decimales.', TRUE),
+    (58, 12, 'MULTIPLE_CHOICE', 2, '¿Qué tipo usarías para un nombre?', NULL, 25, 'Un nombre es texto, por lo que se usa una cadena de texto (string).', TRUE),
+    (59, 12, 'MULTIPLE_CHOICE', 2, '¿Qué tipo representa verdadero/falso?', NULL, 25, 'El tipo booleano solo tiene dos valores: verdadero o falso.', TRUE),
+    (60, 12, 'FILL_SQL', 2, 'Completa: una variable debe ___ antes de usarse.', NULL, 25, 'En la mayoría de los lenguajes, una variable debe declararse antes de usarse.', TRUE),
+    (61, 13, 'MULTIPLE_CHOICE', 1, '¿Qué estructura ejecuta código solo si se cumple una condición?', NULL, 20, 'La estructura if evalúa una condición y ejecuta su bloque solo si es verdadera.', TRUE),
+    (62, 13, 'TRUE_FALSE', 1, 'Un bucle while se repite mientras la condición sea verdadera.', NULL, 20, 'while repite el bloque mientras la condición se evalúe como verdadera.', TRUE),
+    (63, 13, 'MULTIPLE_CHOICE', 2, '¿Para qué sirve un bucle for?', NULL, 25, 'for se usa para repetir un bloque un número conocido de veces o para recorrer una colección.', TRUE),
+    (64, 13, 'MULTIPLE_CHOICE', 2, '¿Qué bloque se ejecuta si la condición del if es falsa?', NULL, 25, 'El bloque else se ejecuta cuando la condición del if es falsa.', TRUE),
+    (65, 13, 'ORDER_QUERY', 3, 'Ordena el condicional.', NULL, 35, 'Primero el if con su bloque, luego else con el suyo y al final la llave de cierre.', TRUE);
 
--- ---------------------------------------------------------------------------
--- 7. OPCIONES DE EJERCICIO (un valor atómico por fila -> 1FN)
--- ---------------------------------------------------------------------------
+-- 9. OPCIONES --------------------------------------------------------------
 INSERT INTO opciones_ejercicio
     (id, ejercicio_id, texto_opcion, es_correcta, orden_correcto)
 OVERRIDING SYSTEM VALUE VALUES
-    -- Ejercicio 1
     (1, 1, 'Un hecho o valor sin contexto que aún no se ha interpretado.', TRUE, NULL),
     (2, 1, 'Una conclusión lista para tomar decisiones.', FALSE, NULL),
     (3, 1, 'Un conjunto de tablas relacionadas.', FALSE, NULL),
     (4, 1, 'Un programa que administra archivos.', FALSE, NULL),
-    -- Ejercicio 2
     (5, 2, 'Verdadero', TRUE, NULL),
     (6, 2, 'Falso', FALSE, NULL),
-    -- Ejercicio 3
     (7, 3, 'La información es el resultado de procesar datos con contexto y propósito.', TRUE, NULL),
     (8, 3, 'El dato siempre es numérico y la información siempre es textual.', FALSE, NULL),
     (9, 3, 'La información se almacena y el dato no puede almacenarse.', FALSE, NULL),
     (10, 3, 'No existe diferencia: son sinónimos exactos.', FALSE, NULL),
-    -- Ejercicio 4
     (11, 4, 'Duplicar la información en cada área de la organización.', TRUE, NULL),
     (12, 4, 'Reducir la redundancia y las inconsistencias.', FALSE, NULL),
     (13, 4, 'Compartir datos entre varias aplicaciones.', FALSE, NULL),
     (14, 4, 'Garantizar integridad mediante restricciones.', FALSE, NULL),
-    -- Ejercicio 5
     (15, 5, 'Verdadero', FALSE, NULL),
     (16, 5, 'Falso', TRUE, NULL),
-    -- Ejercicio 6
     (17, 6, 'Sistema Gestor de Bases de Datos.', TRUE, NULL),
     (18, 6, 'Sistema General de Bloques de Datos.', FALSE, NULL),
     (19, 6, 'Servidor Gráfico de Bases Dinámicas.', FALSE, NULL),
     (20, 6, 'Secuencia de Gestión Básica de Datos.', FALSE, NULL),
-    -- Ejercicio 7
     (21, 7, 'Verdadero', TRUE, NULL),
     (22, 7, 'Falso', FALSE, NULL),
-    -- Ejercicio 8
     (23, 8, 'El optimizador (planificador) de consultas.', TRUE, NULL),
     (24, 8, 'El gestor de almacenamiento.', FALSE, NULL),
     (25, 8, 'El catálogo de usuarios.', FALSE, NULL),
     (26, 8, 'El compilador del lenguaje anfitrión.', FALSE, NULL),
-    -- Ejercicio 9
     (27, 9, 'WHERE', TRUE, NULL),
     (28, 9, 'GROUP BY', FALSE, NULL),
     (29, 9, 'ORDER BY', FALSE, NULL),
     (30, 9, 'HAVING', FALSE, NULL),
-    -- Ejercicio 10
     (31, 10, 'Garantizar las propiedades ACID de cada transacción.', TRUE, NULL),
     (32, 10, 'Diseñar el modelo entidad-relación.', FALSE, NULL),
     (33, 10, 'Construir la interfaz gráfica de la aplicación.', FALSE, NULL),
     (34, 10, 'Comprimir los archivos de respaldo.', FALSE, NULL),
-    -- Ejercicio 11
     (35, 11, 'Datos organizados en tablas (relaciones) con filas y columnas.', TRUE, NULL),
     (36, 11, 'Documentos JSON anidados sin esquema.', FALSE, NULL),
     (37, 11, 'Grafos de nodos y aristas.', FALSE, NULL),
     (38, 11, 'Archivos XML estrictamente jerárquicos.', FALSE, NULL),
-    -- Ejercicio 12
     (39, 12, 'Verdadero', TRUE, NULL),
     (40, 12, 'Falso', FALSE, NULL),
-    -- Ejercicio 13
     (41, 13, 'Orientado a documentos (NoSQL).', TRUE, NULL),
     (42, 13, 'Relacional.', FALSE, NULL),
     (43, 13, 'Jerárquico.', FALSE, NULL),
     (44, 13, 'En red.', FALSE, NULL),
-    -- Ejercicio 14
     (45, 14, 'ORDER BY', TRUE, NULL),
     (46, 14, 'WHERE', FALSE, NULL),
     (47, 14, 'GROUP BY', FALSE, NULL),
     (48, 14, 'HAVING', FALSE, NULL),
-    -- Ejercicio 15
     (49, 15, 'Clave foránea (FK).', TRUE, NULL),
     (50, 15, 'Clave primaria (PK).', FALSE, NULL),
     (51, 15, 'Clave candidata.', FALSE, NULL),
-    (52, 15, 'Superclave.', FALSE, NULL);
+    (52, 15, 'Superclave.', FALSE, NULL),
+    (53, 16, 'Un objeto o concepto del dominio con existencia propia.', TRUE, NULL),
+    (54, 16, 'Una consulta SQL.', FALSE, NULL),
+    (55, 16, 'Una restricción de integridad.', FALSE, NULL),
+    (56, 16, 'Un índice de búsqueda.', FALSE, NULL),
+    (57, 17, 'Verdadero', TRUE, NULL),
+    (58, 17, 'Falso', FALSE, NULL),
+    (59, 18, 'Una propiedad o característica de una entidad.', TRUE, NULL),
+    (60, 18, 'Una tabla completa.', FALSE, NULL),
+    (61, 18, 'Una consulta con JOIN.', FALSE, NULL),
+    (62, 18, 'Un usuario del sistema.', FALSE, NULL),
+    (63, 19, 'Los teléfonos de un estudiante.', TRUE, NULL),
+    (64, 19, 'El número de cédula de un estudiante.', FALSE, NULL),
+    (65, 19, 'La fecha de nacimiento.', FALSE, NULL),
+    (66, 19, 'El nombre de una materia.', FALSE, NULL),
+    (67, 20, 'tabla', TRUE, NULL),
+    (68, 20, 'consulta', FALSE, NULL),
+    (69, 20, 'vista', FALSE, NULL),
+    (70, 20, 'transacción', FALSE, NULL),
+    (71, 21, 'Un atributo o conjunto de atributos que identifica de forma única cada fila.', TRUE, NULL),
+    (72, 21, 'Una columna que puede repetirse sin problema.', FALSE, NULL),
+    (73, 21, 'Un índice que acelera las consultas.', FALSE, NULL),
+    (74, 21, 'Una consulta que devuelve todas las filas.', FALSE, NULL),
+    (75, 22, 'Verdadero', TRUE, NULL),
+    (76, 22, 'Falso', FALSE, NULL),
+    (77, 23, 'Una fila de A se relaciona con muchas de B, pero cada B con una sola A.', TRUE, NULL),
+    (78, 23, 'Muchas filas de A se relacionan con muchas de B.', FALSE, NULL),
+    (79, 23, 'Una fila de A se relaciona con una sola de B.', FALSE, NULL),
+    (80, 23, 'No existe relación entre A y B.', FALSE, NULL),
+    (81, 24, 'Con una tabla intermedia con las claves de ambas entidades.', TRUE, NULL),
+    (82, 24, 'Duplicando la tabla A.', FALSE, NULL),
+    (83, 24, 'Eliminando una de las entidades.', FALSE, NULL),
+    (84, 24, 'Agregando una columna de texto con todos los valores.', FALSE, NULL),
+    (85, 25, 'foránea', TRUE, NULL),
+    (86, 25, 'primaria', FALSE, NULL),
+    (87, 25, 'candidata', FALSE, NULL),
+    (88, 25, 'superclave', FALSE, NULL),
+    (89, 26, 'Valores atómicos y ausencia de grupos repetitivos.', TRUE, NULL),
+    (90, 26, 'Que todas las claves sean compuestas.', FALSE, NULL),
+    (91, 26, 'Que no existan claves foráneas.', FALSE, NULL),
+    (92, 26, 'Que la tabla tenga más de una clave primaria.', FALSE, NULL),
+    (93, 27, 'Verdadero', FALSE, NULL),
+    (94, 27, 'Falso', TRUE, NULL),
+    (95, 28, 'Un atributo no clave depende solo de parte de una clave compuesta.', TRUE, NULL),
+    (96, 28, 'Un atributo no clave depende de otro atributo no clave.', FALSE, NULL),
+    (97, 28, 'Una fila depende de otra fila.', FALSE, NULL),
+    (98, 28, 'Una tabla depende de otra tabla.', FALSE, NULL),
+    (99, 29, '2FN', TRUE, NULL),
+    (100, 29, '1FN', FALSE, NULL),
+    (101, 29, '3FN', FALSE, NULL),
+    (102, 29, 'Ninguna forma normal', FALSE, NULL),
+    (103, 30, 'tabla', TRUE, NULL),
+    (104, 30, 'columna', FALSE, NULL),
+    (105, 30, 'vista', FALSE, NULL),
+    (106, 30, 'restricción', FALSE, NULL),
+    (107, 31, 'Las dependencias transitivas entre atributos no clave.', TRUE, NULL),
+    (108, 31, 'Los valores atómicos.', FALSE, NULL),
+    (109, 31, 'Las claves foráneas.', FALSE, NULL),
+    (110, 31, 'Las tablas puente.', FALSE, NULL),
+    (111, 32, 'Verdadero', TRUE, NULL),
+    (112, 32, 'Falso', FALSE, NULL),
+    (113, 33, 'depto_nombre depende de depto_id, que no es clave.', TRUE, NULL),
+    (114, 33, 'nombre depende de id.', FALSE, NULL),
+    (115, 33, 'id es la clave primaria.', FALSE, NULL),
+    (116, 33, 'depto_id es una clave foránea.', FALSE, NULL),
+    (117, 34, '3FN', TRUE, NULL),
+    (118, 34, '1FN', FALSE, NULL),
+    (119, 34, '2FN', FALSE, NULL),
+    (120, 34, '4FN', FALSE, NULL),
+    (121, 35, '1. Eliminar grupos repetitivos (1FN)', FALSE, 1),
+    (122, 35, '2. Eliminar dependencias parciales (2FN)', FALSE, 2),
+    (123, 35, '3. Eliminar dependencias transitivas (3FN)', FALSE, 3),
+    (124, 36, 'CREATE TABLE', TRUE, NULL),
+    (125, 36, 'SELECT', FALSE, NULL),
+    (126, 36, 'UPDATE', FALSE, NULL),
+    (127, 36, 'DELETE', FALSE, NULL),
+    (128, 37, 'Verdadero', TRUE, NULL),
+    (129, 37, 'Falso', FALSE, NULL),
+    (130, 38, 'UPDATE', TRUE, NULL),
+    (131, 38, 'INSERT', FALSE, NULL),
+    (132, 38, 'DELETE', FALSE, NULL),
+    (133, 38, 'CREATE', FALSE, NULL),
+    (134, 39, 'DELETE', TRUE, NULL),
+    (135, 39, 'SELECT', FALSE, NULL),
+    (136, 39, 'ALTER', FALSE, NULL),
+    (137, 39, 'CREATE', FALSE, NULL),
+    (138, 40, 'PRIMARY', TRUE, NULL),
+    (139, 40, 'FOREIGN', FALSE, NULL),
+    (140, 40, 'UNIQUE', FALSE, NULL),
+    (141, 40, 'CHECK', FALSE, NULL),
+    (142, 41, 'Consulta y recupera datos.', TRUE, NULL),
+    (143, 41, 'Elimina una tabla.', FALSE, NULL),
+    (144, 41, 'Crea un índice.', FALSE, NULL),
+    (145, 41, 'Inicia una transacción.', FALSE, NULL),
+    (146, 42, 'Verdadero', TRUE, NULL),
+    (147, 42, 'Falso', FALSE, NULL),
+    (148, 43, 'ORDER BY', TRUE, NULL),
+    (149, 43, 'WHERE', FALSE, NULL),
+    (150, 43, 'GROUP BY', FALSE, NULL),
+    (151, 43, 'HAVING', FALSE, NULL),
+    (152, 44, 'ASC', TRUE, NULL),
+    (153, 44, 'DESC', FALSE, NULL),
+    (154, 44, 'WHERE', FALSE, NULL),
+    (155, 44, 'NULLS', FALSE, NULL),
+    (156, 45, 'SELECT nombre', FALSE, 1),
+    (157, 45, 'FROM estudiantes', FALSE, 2),
+    (158, 45, 'WHERE nivel > 3', FALSE, 3),
+    (159, 45, 'ORDER BY nombre;', FALSE, 4),
+    (160, 46, 'Solo las filas que tienen coincidencia en ambas tablas.', TRUE, NULL),
+    (161, 46, 'Todas las filas de la tabla izquierda.', FALSE, NULL),
+    (162, 46, 'Todas las filas de ambas tablas, coincidan o no.', FALSE, NULL),
+    (163, 46, 'Solo las filas sin coincidencia.', FALSE, NULL),
+    (164, 47, 'Todas las filas de la izquierda y las coincidencias de la derecha.', TRUE, NULL),
+    (165, 47, 'Solo las coincidencias.', FALSE, NULL),
+    (166, 47, 'Todas las filas de la derecha.', FALSE, NULL),
+    (167, 47, 'Solo las filas sin coincidencia.', FALSE, NULL),
+    (168, 48, 'Agrupar filas para calcular agregados por grupo.', TRUE, NULL),
+    (169, 48, 'Ordenar el resultado.', FALSE, NULL),
+    (170, 48, 'Filtrar filas antes de agrupar.', FALSE, NULL),
+    (171, 48, 'Crear una tabla nueva.', FALSE, NULL),
+    (172, 49, 'WHERE filtra filas antes de agrupar; HAVING filtra grupos después.', TRUE, NULL),
+    (173, 49, 'WHERE filtra grupos; HAVING filtra filas.', FALSE, NULL),
+    (174, 49, 'Son sinónimos exactos.', FALSE, NULL),
+    (175, 49, 'HAVING solo funciona con ORDER BY.', FALSE, NULL),
+    (176, 50, 'SELECT e.nombre, COUNT(i.id)', FALSE, 1),
+    (177, 50, 'FROM estudiantes e', FALSE, 2),
+    (178, 50, 'JOIN intentos i ON i.usuario_id = e.id', FALSE, 3),
+    (179, 50, 'GROUP BY e.nombre', FALSE, 4),
+    (180, 50, 'HAVING COUNT(i.id) > 5;', FALSE, 5),
+    (181, 51, 'Atomicidad, Consistencia, Aislamiento y Durabilidad.', TRUE, NULL),
+    (182, 51, 'Almacenamiento, Consulta, Índice y Datos.', FALSE, NULL),
+    (183, 51, 'Autenticación, Control, Integridad y Disponibilidad.', FALSE, NULL),
+    (184, 51, 'Agregación, Cifrado, Indexación y Depuración.', FALSE, NULL),
+    (185, 52, 'Verdadero', TRUE, NULL),
+    (186, 52, 'Falso', FALSE, NULL),
+    (187, 53, 'Acelerar búsquedas a costa de espacio y escritura.', TRUE, NULL),
+    (188, 53, 'Garantizar la atomicidad.', FALSE, NULL),
+    (189, 53, 'Eliminar las claves foráneas.', FALSE, NULL),
+    (190, 53, 'Cifrar los datos.', FALSE, NULL),
+    (191, 54, 'Una transacción ve filas nuevas que otra insertó y que cumplen su condición.', TRUE, NULL),
+    (192, 54, 'Dos transacciones leen el mismo dato sin problemas.', FALSE, NULL),
+    (193, 54, 'Una transacción se ejecuta dos veces.', FALSE, NULL),
+    (194, 54, 'Un índice se corrompe.', FALSE, NULL),
+    (195, 55, 'Dos transacciones se bloquean mutuamente esperando recursos.', TRUE, NULL),
+    (196, 55, 'Una consulta sin índices.', FALSE, NULL),
+    (197, 55, 'Una tabla sin clave primaria.', FALSE, NULL),
+    (198, 55, 'Un respaldo incompleto.', FALSE, NULL),
+    (199, 56, 'Un espacio con nombre que almacena un valor que puede cambiar.', TRUE, NULL),
+    (200, 56, 'Una función que no recibe parámetros.', FALSE, NULL),
+    (201, 56, 'Un archivo de texto.', FALSE, NULL),
+    (202, 56, 'Una base de datos completa.', FALSE, NULL),
+    (203, 57, 'Verdadero', TRUE, NULL),
+    (204, 57, 'Falso', FALSE, NULL),
+    (205, 58, 'Cadena de texto (string).', TRUE, NULL),
+    (206, 58, 'Entero (int).', FALSE, NULL),
+    (207, 58, 'Booleano (bool).', FALSE, NULL),
+    (208, 58, 'Flotante (float).', FALSE, NULL),
+    (209, 59, 'Booleano', TRUE, NULL),
+    (210, 59, 'Entero', FALSE, NULL),
+    (211, 59, 'Cadena', FALSE, NULL),
+    (212, 59, 'Flotante', FALSE, NULL),
+    (213, 60, 'declararse', TRUE, NULL),
+    (214, 60, 'borrarse', FALSE, NULL),
+    (215, 60, 'compilarse', FALSE, NULL),
+    (216, 60, 'imprimirse', FALSE, NULL),
+    (217, 61, 'if', TRUE, NULL),
+    (218, 61, 'for', FALSE, NULL),
+    (219, 61, 'while', FALSE, NULL),
+    (220, 61, 'print', FALSE, NULL),
+    (221, 62, 'Verdadero', TRUE, NULL),
+    (222, 62, 'Falso', FALSE, NULL),
+    (223, 63, 'Repetir un bloque un número conocido de veces o recorrer una colección.', TRUE, NULL),
+    (224, 63, 'Declarar una variable.', FALSE, NULL),
+    (225, 63, 'Definir una función.', FALSE, NULL),
+    (226, 63, 'Cerrar el programa.', FALSE, NULL),
+    (227, 64, 'else', TRUE, NULL),
+    (228, 64, 'for', FALSE, NULL),
+    (229, 64, 'while', FALSE, NULL),
+    (230, 64, 'return', FALSE, NULL),
+    (231, 65, 'if (edad >= 18) {', FALSE, 1),
+    (232, 65, 'print("Mayor de edad");', FALSE, 2),
+    (233, 65, '} else {', FALSE, 3),
+    (234, 65, 'print("Menor de edad");', FALSE, 4),
+    (235, 65, '}', FALSE, 5);
 
--- ---------------------------------------------------------------------------
--- 8. INSIGNIAS
--- ---------------------------------------------------------------------------
-INSERT INTO insignias (id, codigo, nombre, descripcion, icono)
-OVERRIDING SYSTEM VALUE VALUES
-    (1, 'PRIMER_PASO', 'Primer paso', 'Completa tu primera lección de SABD.', 'flag'),
-    (2, 'RACHA_3', 'Constancia', 'Mantén una racha de 3 días consecutivos.', 'local_fire_department'),
-    (3, 'EXPLORADOR_BD', 'Explorador de BD', 'Completa el Módulo 1: Fundamentos de BD y SGBD.', 'explore'),
-    (4, 'MAESTRO_SQL', 'Maestro SQL', 'Domina el módulo de SQL Esencial.', 'code');
-
--- ---------------------------------------------------------------------------
--- 9. GAMIFICACIÓN Y PROGRESO ADAPTATIVO
---    María inicia desde cero. Carlos completó las lecciones 1 y 2.
--- ---------------------------------------------------------------------------
-INSERT INTO gamificacion_usuario
-    (usuario_id, xp_total, nivel_actual, racha_dias_actual, mejor_racha_dias,
-     ultima_fecha_practica)
-VALUES
-    (2, 0, 1, 0, 0, NULL),
-    (3, 213, 3, 6, 6, CURRENT_DATE - 1);
-
-INSERT INTO progreso_modulo_usuario
-    (usuario_id, modulo_id, nivel_dominio, dificultad_actual,
-     racha_errores_consecutivos, estado, actualizado_en)
-VALUES
-    (2, 1, 20.00, 1, 0, 'EN_PROGRESO', NOW() - INTERVAL '28 days'),
-    (3, 1, 70.00, 4, 0, 'EN_PROGRESO', NOW() - INTERVAL '3 days');
-
--- ---------------------------------------------------------------------------
--- 10. HISTORIAL DE INTENTOS DE CARLOS (14 intentos)
---     El nivel de dominio resultante (70.00) se obtiene aplicando exactamente
---     las fórmulas de docs/agents.md:
---       acierto rápido  -> +(6 + d)
---       acierto lento   -> +(3 + 0.5 * d)
---       error           -> -(8 - d)
---     Secuencia: 20 -> 27 -> 30.5 -> 24.5 -> 28.5 -> 36.5 -> 31.5 -> 40.5
---                -> 47.5 -> 51 -> 55 -> 49 -> 53 -> 62 -> 70.
--- ---------------------------------------------------------------------------
+-- 10. INTENTOS DE DEMOSTRACIÓN --------------------------------------------
 INSERT INTO intentos_ejercicio
-    (id, usuario_id, ejercicio_id, es_correcto, tiempo_respuesta_ms,
-     dificultad_al_momento, xp_ganado, fecha_intento)
-OVERRIDING SYSTEM VALUE VALUES
-    (1, 3, 1, TRUE, 20000, 1, 15, NOW() - INTERVAL '6 days'),
-    (2, 3, 2, TRUE, 26000, 1, 12, NOW() - INTERVAL '6 days' + INTERVAL '1 minute'),
-    (3, 3, 3, FALSE, 35000, 2, 0, NOW() - INTERVAL '6 days' + INTERVAL '2 minutes'),
-    (4, 3, 3, TRUE, 34000, 2, 14, NOW() - INTERVAL '6 days' + INTERVAL '3 minutes'),
-    (5, 3, 4, TRUE, 28000, 2, 17, NOW() - INTERVAL '6 days' + INTERVAL '4 minutes'),
-    (6, 3, 5, FALSE, 40000, 3, 0, NOW() - INTERVAL '6 days' + INTERVAL '5 minutes'),
-    (7, 3, 5, TRUE, 30000, 3, 19, NOW() - INTERVAL '6 days' + INTERVAL '6 minutes'),
-    (8, 3, 6, TRUE, 18000, 1, 15, NOW() - INTERVAL '3 days'),
-    (9, 3, 7, TRUE, 26000, 1, 12, NOW() - INTERVAL '3 days' + INTERVAL '1 minute'),
-    (10, 3, 8, TRUE, 34000, 2, 14, NOW() - INTERVAL '3 days' + INTERVAL '2 minutes'),
-    (11, 3, 9, FALSE, 32000, 2, 0, NOW() - INTERVAL '3 days' + INTERVAL '3 minutes'),
-    (12, 3, 9, TRUE, 32000, 2, 14, NOW() - INTERVAL '3 days' + INTERVAL '4 minutes'),
-    (13, 3, 10, TRUE, 30000, 3, 19, NOW() - INTERVAL '3 days' + INTERVAL '5 minutes'),
-    (14, 3, 8, TRUE, 25000, 2, 17, NOW() - INTERVAL '3 days' + INTERVAL '6 minutes');
+    (usuario_id, ejercicio_id, sesion_id, contexto, es_correcto,
+     tiempo_respuesta_ms, dificultad_al_momento)
+VALUES
+    (3, 1, '54cbd69b-e675-5d22-a9e3-770ba1c022e9'::uuid, 'LECCION', TRUE, 18000, 1),
+    (3, 2, '54cbd69b-e675-5d22-a9e3-770ba1c022e9'::uuid, 'LECCION', TRUE, 22000, 1),
+    (3, 3, '54cbd69b-e675-5d22-a9e3-770ba1c022e9'::uuid, 'LECCION', TRUE, 26000, 1),
+    (3, 4, '54cbd69b-e675-5d22-a9e3-770ba1c022e9'::uuid, 'LECCION', TRUE, 31000, 1),
+    (3, 5, '54cbd69b-e675-5d22-a9e3-770ba1c022e9'::uuid, 'LECCION', TRUE, 28000, 1),
+    (3, 6, '79c5208d-0098-537b-88f0-1e83f24d8571'::uuid, 'LECCION', TRUE, 15000, 1),
+    (3, 7, '79c5208d-0098-537b-88f0-1e83f24d8571'::uuid, 'LECCION', TRUE, 18000, 1),
+    (3, 8, '79c5208d-0098-537b-88f0-1e83f24d8571'::uuid, 'LECCION', TRUE, 27000, 1),
+    (3, 9, '79c5208d-0098-537b-88f0-1e83f24d8571'::uuid, 'LECCION', TRUE, 29000, 1),
+    (3, 10, '79c5208d-0098-537b-88f0-1e83f24d8571'::uuid, 'LECCION', TRUE, 32000, 1),
+    (3, 11, '08b2e7b9-69ea-509c-adc2-29c6e701eb91'::uuid, 'LECCION', TRUE, 20000, 1),
+    (3, 12, '08b2e7b9-69ea-509c-adc2-29c6e701eb91'::uuid, 'LECCION', TRUE, 19000, 1),
+    (3, 13, '08b2e7b9-69ea-509c-adc2-29c6e701eb91'::uuid, 'LECCION', FALSE, 41000, 1),
+    (3, 13, '08b2e7b9-69ea-509c-adc2-29c6e701eb91'::uuid, 'LECCION', TRUE, 33000, 1),
+    (3, 14, '08b2e7b9-69ea-509c-adc2-29c6e701eb91'::uuid, 'LECCION', FALSE, 38000, 1),
+    (3, 14, '08b2e7b9-69ea-509c-adc2-29c6e701eb91'::uuid, 'LECCION', TRUE, 31000, 1),
+    (3, 15, '08b2e7b9-69ea-509c-adc2-29c6e701eb91'::uuid, 'LECCION', TRUE, 30000, 1),
+    (4, 1, '1b8fde52-f0a0-5c15-9024-d80021e07e4c'::uuid, 'LECCION', TRUE, 24000, 1),
+    (4, 2, '1b8fde52-f0a0-5c15-9024-d80021e07e4c'::uuid, 'LECCION', TRUE, 28000, 1),
+    (4, 3, '1b8fde52-f0a0-5c15-9024-d80021e07e4c'::uuid, 'LECCION', FALSE, 43000, 1),
+    (3, 16, '4c6f9d17-f993-5d93-80bc-9938ac283bfb'::uuid, 'LECCION', TRUE, 22000, 1),
+    (3, 17, '4c6f9d17-f993-5d93-80bc-9938ac283bfb'::uuid, 'LECCION', TRUE, 18000, 1),
+    (3, 18, '4c6f9d17-f993-5d93-80bc-9938ac283bfb'::uuid, 'LECCION', TRUE, 26000, 1),
+    (3, 21, '4c6f9d17-f993-5d93-80bc-9938ac283bfb'::uuid, 'LECCION', TRUE, 21000, 1),
+    (3, 22, '4c6f9d17-f993-5d93-80bc-9938ac283bfb'::uuid, 'LECCION', TRUE, 17000, 1),
+    (3, 23, '4c6f9d17-f993-5d93-80bc-9938ac283bfb'::uuid, 'LECCION', TRUE, 29000, 1),
+    (3, 26, 'e1acebd1-8f49-5b03-85e6-ac06722e1392'::uuid, 'LECCION', TRUE, 28000, 1),
+    (4, 26, 'd0165d8d-4a97-5be2-8d82-614b662e2163'::uuid, 'LECCION', TRUE, 36000, 1),
+    (3, 27, 'e1acebd1-8f49-5b03-85e6-ac06722e1392'::uuid, 'LECCION', TRUE, 24000, 1),
+    (4, 27, 'd0165d8d-4a97-5be2-8d82-614b662e2163'::uuid, 'LECCION', TRUE, 31000, 1),
+    (3, 28, 'e1acebd1-8f49-5b03-85e6-ac06722e1392'::uuid, 'LECCION', TRUE, 34000, 1),
+    (3, 56, 'fd2f6569-80f8-500d-9fc6-722a45e93043'::uuid, 'LECCION', TRUE, 18000, 1),
+    (4, 31, '3136d887-4623-5487-bf9a-bec07fd46c2c'::uuid, 'LECCION', FALSE, 47000, 1),
+    (3, 57, 'fd2f6569-80f8-500d-9fc6-722a45e93043'::uuid, 'LECCION', TRUE, 16000, 1),
+    (4, 31, '3136d887-4623-5487-bf9a-bec07fd46c2c'::uuid, 'LECCION', FALSE, 49000, 1),
+    (3, 58, 'fd2f6569-80f8-500d-9fc6-722a45e93043'::uuid, 'LECCION', TRUE, 22000, 1),
+    (4, 32, '3136d887-4623-5487-bf9a-bec07fd46c2c'::uuid, 'LECCION', FALSE, 44000, 1),
+    (3, 31, '89e2d055-ea32-5082-82b0-32714d277193'::uuid, 'LECCION', FALSE, 42000, 1),
+    (4, 46, 'e0129e97-2113-563c-9855-7caf726efffe'::uuid, 'LECCION', FALSE, 45000, 1),
+    (3, 31, '89e2d055-ea32-5082-82b0-32714d277193'::uuid, 'LECCION', TRUE, 35000, 1),
+    (4, 47, 'e0129e97-2113-563c-9855-7caf726efffe'::uuid, 'LECCION', TRUE, 39000, 1),
+    (3, 32, '89e2d055-ea32-5082-82b0-32714d277193'::uuid, 'LECCION', FALSE, 39000, 1),
+    (4, 48, 'e0129e97-2113-563c-9855-7caf726efffe'::uuid, 'LECCION', FALSE, 52000, 1),
+    (3, 32, '89e2d055-ea32-5082-82b0-32714d277193'::uuid, 'LECCION', TRUE, 32000, 1),
+    (3, 33, '89e2d055-ea32-5082-82b0-32714d277193'::uuid, 'LECCION', FALSE, 45000, 1),
+    (3, 33, '89e2d055-ea32-5082-82b0-32714d277193'::uuid, 'LECCION', TRUE, 38000, 1),
+    (3, 36, 'fa09ab5d-c6ad-5344-b58d-6c08a5003863'::uuid, 'LECCION', TRUE, 14000, 1),
+    (4, 49, '04a1f674-1425-5db0-a271-0cbfc83a0046'::uuid, 'LECCION', FALSE, 50000, 1),
+    (3, 37, 'fa09ab5d-c6ad-5344-b58d-6c08a5003863'::uuid, 'LECCION', TRUE, 18000, 1),
+    (4, 46, '04a1f674-1425-5db0-a271-0cbfc83a0046'::uuid, 'LECCION', FALSE, 48000, 1),
+    (3, 38, 'fa09ab5d-c6ad-5344-b58d-6c08a5003863'::uuid, 'LECCION', TRUE, 24000, 1),
+    (4, 48, '04a1f674-1425-5db0-a271-0cbfc83a0046'::uuid, 'LECCION', FALSE, 54000, 1),
+    (3, 41, 'fa09ab5d-c6ad-5344-b58d-6c08a5003863'::uuid, 'LECCION', TRUE, 16000, 1),
+    (3, 42, 'fa09ab5d-c6ad-5344-b58d-6c08a5003863'::uuid, 'LECCION', TRUE, 19000, 1),
+    (3, 46, '59495bf4-d504-535e-8321-de73802cefc3'::uuid, 'LECCION', TRUE, 28000, 1),
+    (4, 49, '6fa6ca7b-b68b-59c1-816e-096772f610bc'::uuid, 'LECCION', FALSE, 51000, 1),
+    (3, 47, '59495bf4-d504-535e-8321-de73802cefc3'::uuid, 'LECCION', FALSE, 40000, 1),
+    (4, 46, '6fa6ca7b-b68b-59c1-816e-096772f610bc'::uuid, 'REPASO', FALSE, 46000, 1),
+    (3, 47, '59495bf4-d504-535e-8321-de73802cefc3'::uuid, 'LECCION', TRUE, 33000, 1),
+    (4, 48, '6fa6ca7b-b68b-59c1-816e-096772f610bc'::uuid, 'REPASO', FALSE, 53000, 1),
+    (3, 48, '59495bf4-d504-535e-8321-de73802cefc3'::uuid, 'LECCION', TRUE, 36000, 1);
 
+-- 11. INSIGNIAS DEMO -------------------------------------------------------
 INSERT INTO usuario_insignias (usuario_id, insignia_id, fecha_obtencion) VALUES
-    (3, 1, NOW() - INTERVAL '6 days'),
-    (3, 2, NOW() - INTERVAL '3 days');
+    (3, 1, NOW() - INTERVAL '10 days'),
+    (3, 2, NOW() - INTERVAL '3 days')
+ON CONFLICT (usuario_id, insignia_id) DO NOTHING;
 
--- ---------------------------------------------------------------------------
--- 11. SINCRONIZAR SECUENCIAS DE IDENTIDAD
---     Como el seed insertó IDs explícitos, se avanza cada secuencia para que
---     los próximos INSERT generados por la aplicación no colisionen.
--- ---------------------------------------------------------------------------
-SELECT setval(pg_get_serial_sequence('roles', 'id'),
-              (SELECT MAX(id) FROM roles), TRUE);
-SELECT setval(pg_get_serial_sequence('usuarios', 'id'),
-              (SELECT MAX(id) FROM usuarios), TRUE);
-SELECT setval(pg_get_serial_sequence('aulas', 'id'),
-              (SELECT MAX(id) FROM aulas), TRUE);
-SELECT setval(pg_get_serial_sequence('modulos', 'id'),
-              (SELECT MAX(id) FROM modulos), TRUE);
-SELECT setval(pg_get_serial_sequence('lecciones', 'id'),
-              (SELECT MAX(id) FROM lecciones), TRUE);
-SELECT setval(pg_get_serial_sequence('ejercicios', 'id'),
-              (SELECT MAX(id) FROM ejercicios), TRUE);
-SELECT setval(pg_get_serial_sequence('opciones_ejercicio', 'id'),
-              (SELECT MAX(id) FROM opciones_ejercicio), TRUE);
-SELECT setval(pg_get_serial_sequence('intentos_ejercicio', 'id'),
-              (SELECT MAX(id) FROM intentos_ejercicio), TRUE);
-SELECT setval(pg_get_serial_sequence('insignias', 'id'),
-              (SELECT MAX(id) FROM insignias), TRUE);
+-- 12. SECUENCIAS -----------------------------------------------------------
+SELECT setval(pg_get_serial_sequence('roles', 'id'), (SELECT COALESCE(MAX(id), 1) FROM roles), TRUE);
+SELECT setval(pg_get_serial_sequence('usuarios', 'id'), (SELECT COALESCE(MAX(id), 1) FROM usuarios), TRUE);
+SELECT setval(pg_get_serial_sequence('materias', 'id'), (SELECT COALESCE(MAX(id), 1) FROM materias), TRUE);
+SELECT setval(pg_get_serial_sequence('modulos', 'id'), (SELECT COALESCE(MAX(id), 1) FROM modulos), TRUE);
+SELECT setval(pg_get_serial_sequence('lecciones', 'id'), (SELECT COALESCE(MAX(id), 1) FROM lecciones), TRUE);
+SELECT setval(pg_get_serial_sequence('ejercicios', 'id'), (SELECT COALESCE(MAX(id), 1) FROM ejercicios), TRUE);
+SELECT setval(pg_get_serial_sequence('opciones_ejercicio', 'id'), (SELECT COALESCE(MAX(id), 1) FROM opciones_ejercicio), TRUE);
+SELECT setval(pg_get_serial_sequence('intentos_ejercicio', 'id'), (SELECT COALESCE(MAX(id), 1) FROM intentos_ejercicio), TRUE);
+SELECT setval(pg_get_serial_sequence('insignias', 'id'), (SELECT COALESCE(MAX(id), 1) FROM insignias), TRUE);
 
 COMMIT;

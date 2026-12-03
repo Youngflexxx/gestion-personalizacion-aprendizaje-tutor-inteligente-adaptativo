@@ -1,0 +1,57 @@
+SOLZEN DELTA 0.4.0 — PAQUETE COMBINADO PC + ANDROID
+==================================================
+
+Un solo paquete para probar Solzen en la PC o en el teléfono.
+No requiere instalar Python, PostgreSQL ni PyInstaller.
+
+CONTENIDO
+- servidor\run_server.bat  → API + PostgreSQL.
+- servidor\run_server.py   → servidor (script Python).
+- servidor\web\            → app web para PC.
+- servidor\python\         → Python 3.13 embebido + dependencias.
+- servidor\database\       → esquema, triggers, seed y vistas.
+- servidor\vendor\pgsql16.zip → PostgreSQL 16 portable.
+- Solzen-0.4.0.apk         → app Android.
+- run_solzen.bat           → menú: PC o Android.
+- run_pc.bat / run_pc.ps1  → modo PC.
+- run_android.bat / .ps1   → modo Android (ADB).
+- LEEME.txt                → este archivo.
+
+MODO PC (sin teléfono)
+1. Doble clic en run_solzen.bat y elige 1.
+2. Se abre el navegador en http://127.0.0.1:8000/
+3. Crea tu perfil o usa uno demo.
+4. Estudiante -> SABD-2026-D2.
+   Docente -> crear materia o abrir la demo.
+
+MODO ANDROID
+1. Conecta el teléfono con depuración ADB y verifica: adb devices
+2. Doble clic en run_solzen.bat y elige 2.
+3. Se instala el APK y se abre Solzen.
+   El servidor queda corriendo en la PC con adb reverse.
+
+MANUAL
+     cd servidor
+     run_server.bat
+   PC: abre http://127.0.0.1:8000/
+   Android:
+     adb reverse tcp:8000 tcp:8000
+     adb install -r ..\Solzen-0.4.0.apk
+
+SI EL PUERTO 8000 ESTÁ OCUPADO
+     cd servidor
+     run_server.bat --api-port 8001 --pg-port 55433
+   PC: abre http://127.0.0.1:8001/
+   Android: cambia el puerto en la app -> Servidor local.
+
+DATOS
+- La primera vez extrae PostgreSQL y crea la base en servidor\data\.
+- Para reiniciar los datos demo:
+     cd servidor
+     python\python.exe run_server.py --reset
+
+NOTAS
+- Windows x64. No requiere internet.
+- La interfaz usa Material 3, tipografía Fraunces + DM Sans y un tema claro/oscuro.
+- El APK y la web comparten la misma base de datos.
+- Versión 0.4.0 · Delta. La etapa Delta solo aparece en «Acerca de Solzen».

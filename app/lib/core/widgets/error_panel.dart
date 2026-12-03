@@ -30,12 +30,6 @@ class ErrorPanel extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  Icons.cloud_off_rounded,
-                  size: 48,
-                  color: scheme.error,
-                ),
-                const SizedBox(height: 12),
                 Text(
                   'Algo salió mal',
                   textAlign: TextAlign.center,
@@ -53,7 +47,6 @@ class ErrorPanel extends StatelessWidget {
                   const SizedBox(height: 20),
                   PrimaryButton(
                     label: retryLabel,
-                    icon: Icons.refresh_rounded,
                     onPressed: onRetry,
                   ),
                 ],

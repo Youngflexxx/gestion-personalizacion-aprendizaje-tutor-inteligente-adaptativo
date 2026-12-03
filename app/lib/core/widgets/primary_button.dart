@@ -54,7 +54,7 @@ class _PrimaryButtonState extends State<PrimaryButton> {
 
     final button = SizedBox(
       width: widget.expand ? double.infinity : null,
-      height: 54,
+      height: 50,
       child: FilledButton(
         onPressed: widget.onPressed == null ? null : _handleTap,
         style: FilledButton.styleFrom(
@@ -68,7 +68,7 @@ class _PrimaryButtonState extends State<PrimaryButton> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (widget.icon != null) ...[
-              Icon(widget.icon, size: 20),
+              Icon(widget.icon, size: 19),
               const SizedBox(width: AppSpacing.sm),
             ],
             Flexible(
@@ -84,8 +84,7 @@ class _PrimaryButtonState extends State<PrimaryButton> {
     );
 
     return Listener(
-      onPointerDown:
-          widget.onPressed == null ? null : (_) => _setPressed(true),
+      onPointerDown: widget.onPressed == null ? null : (_) => _setPressed(true),
       onPointerUp: (_) => _setPressed(false),
       onPointerCancel: (_) => _setPressed(false),
       child: AnimatedScale(

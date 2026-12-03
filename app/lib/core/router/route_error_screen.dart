@@ -21,12 +21,6 @@ class RouteErrorScreen extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  Icons.wrong_location_rounded,
-                  size: 64,
-                  color: scheme.error,
-                ),
-                const SizedBox(height: 16),
                 Text(
                   'No encontramos esta pantalla',
                   textAlign: TextAlign.center,
@@ -41,10 +35,9 @@ class RouteErrorScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 24),
-                FilledButton.icon(
+                FilledButton(
                   onPressed: () => context.go('/'),
-                  icon: const Icon(Icons.home_rounded),
-                  label: const Text('Volver al inicio'),
+                  child: const Text('Volver al inicio'),
                 ),
               ],
             ),

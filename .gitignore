@@ -61,8 +61,23 @@ temp/
 tools/launcher/config.json
 tools/launcher/dist/
 tools/launcher/*.spec
+
+# ===== Servidor local de Solzen =====
+tools/server/config.json
+tools/server/data/
+tools/server/pgsql/
+tools/server/vendor/*.zip
+tools/server/dist/
+tools/server/build/
+tools/server/web/
+tools/server/*.spec
 __pycache__/
 *.pyc
+
+# ===== Entrega portable =====
+dist/
+dist/SolzenBeta/
+dist/SolzenBeta.zip
 
 # ===== Herramientas de agentes y artefactos generados =====
 .agents/

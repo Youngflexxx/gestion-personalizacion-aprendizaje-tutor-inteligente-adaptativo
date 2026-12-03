@@ -1,65 +1,152 @@
-# Gestión y Personalización del Aprendizaje en Aulas Multigrado o Numerosas mediante un Tutor Inteligente de Micro-Aprendizaje Adaptativo
+# Solzen — Tutor Inteligente de Micro-Aprendizaje Adaptativo
 
 > Proyecto académico de la asignatura **Sistemas Administradores de Bases de Datos (SABD)**, UNEFA — Núcleo Falcón, Extensión Punto Fijo (sección `08S-2630-D2`).
 
-Tutor de micro-aprendizaje gamificado (estilo Duolingo) para la materia SABD. Un motor adaptativo auditable ajusta la dificultad de cada ejercicio según el dominio del estudiante, y un panel docente (Módulo 4) detecta los conceptos con más errores del aula.
+Solzen es un tutor de micro-aprendizaje gamificado (estilo Duolingo) para SABD. Los docentes crean materias, módulos, lecciones y ejercicios; los estudiantes se unen con un código, aprenden a su ritmo y reciben repaso personalizado de lo que fallan.
 
-- **Identificador interno:** `tutor_adaptativo_sabd` (el nombre comercial aún no está definido; se centraliza en `app/lib/core/config/app_branding.dart`).
-- **Frontend:** Flutter 3.x + Dart (Android, iOS y Web desde una única base de código).
-- **Estado:** Riverpod · **Navegación:** GoRouter · **Arquitectura:** Clean Architecture por funcionalidades.
-- **Base de datos:** PostgreSQL 16 (esquema 3FN, restricciones CHECK/ENUM, vistas analíticas y datos semilla).
+- **Nombre comercial:** Solzen, de la unión de *Solarium* y *Zenith*: la idea de que el cielo también se puede alcanzar.
+- **Versión actual:** `0.4.0` · etapa **Delta**.
+- **Identificador interno:** `tutor_adaptativo_sabd`.
+- **Frontend:** Flutter 3.x + Dart (Android APK; diseño responsive).
+- **Diseño:** Material 3 sobrio, tipografía Fraunces + DM Sans, wordmark tipográfico y tema claro/oscuro.
+- **Estado:** Riverpod · **Navegación:** GoRouter · **Arquitectura:** feature-first.
+- **Backend local:** Python FastAPI + PostgreSQL 16 portable.
+- **Documento vivo de la beta:** [`docs/plan_beta_solzen.md`](docs/plan_beta_solzen.md).
+
+## Arquitectura
+
+```text
+Android APK (Flutter)
+        │ HTTP/JSON
+        ▼
+Servidor Python local (FastAPI)
+        │ psycopg
+        ▼
+PostgreSQL 16 portable
+```
+
+La app **no habla directo con PostgreSQL**: consume la API local. El servidor administra la base, los triggers adaptativos, el seed y las vistas analíticas. Todo funciona sin internet en una sola PC; el teléfono se conecta por `adb reverse` o por la red local.
+
+## Inicio rápido
+
+### 1. Servidor en la PC
+
+```powershell
+python tools\server\run_server.py
+```
+
+La primera vez extrae `tools/server/vendor/pgsql16.zip`, crea la base `solzen`, aplica esquema/triggers/seed/vistas y levanta la API en `http://127.0.0.1:8000`.
+
+Si no tienes el ZIP de PostgreSQL, coloca los binarios en `tools/server/pgsql/bin` o instala PostgreSQL y deja `pg_ctl` en el `PATH`.
+
+### 2. Teléfono
+
+```powershell
+adb reverse tcp:8000 tcp:8000
+adb install -r app\build\app\outputs\flutter-apk\app-release.apk
+```
+
+La app usa `http://127.0.0.1:8000` por defecto, que con `adb reverse` apunta a la PC. También puedes configurar la IP de la PC desde **Servidor local**.
+
+### 3. Primer uso
+
+1. Crea un perfil con tu nombre y elige **Estudiante** o **Docente**.
+2. Como estudiante, únete con el código **`SABD-2026-D2`**.
+3. Como docente, crea tu materia o entra a una existente.
+
+Hay una segunda materia demo: **`PROG-2026-I`** (Fundamentos de Programación).
+
+## Paquete de entrega
+
+El paquete oficial para probar es uno solo, combinado:
+
+```text
+dist/SolzenDelta-v0.4.0.zip
+```
+
+Incluye **PC web + Android** con el mismo servidor:
+
+- `servidor/` con Python 3.13 embebido, API, PostgreSQL 16 portable y la app web.
+- `Solzen-0.4.0.apk`.
+- `run_solzen.bat` (menú PC/Android), `run_pc.bat`, `run_android.bat`.
+- `LEEME.txt`.
+
+**PC:** ejecuta `run_solzen.bat` y elige 1. Se abre `http://127.0.0.1:8000/`.
+
+**Android:** conecta ADB y ejecuta `run_solzen.bat`, opción 2.
+
+**Tamaño y checksum:** 351.973.741 bytes · SHA-256
+`D0A6C8A418AC6B879B41E74FC2315F5ED596459D6188BBC5A745EFFB2E83BF30`.
+
+## Contenido demo
+
+- **SABD — Sistemas Administradores de Bases de Datos** (`SABD-2026-D2`):
+  5 módulos, 11 lecciones y 55 ejercicios.
+- **Fundamentos de Programación** (`PROG-2026-I`): 1 módulo, 2 lecciones y 10 ejercicios.
+- Docentes demo: Prof. Edwin Flores y Prof. Ana Torres.
+- Estudiantes demo: Carlos Pérez (avanzado), Ana Rodríguez (necesita repaso) y María González (desde cero).
+
+## Funcionalidades de la beta
+
+- Perfiles locales con nombre y rol; sin contraseñas.
+- Materias con código de acceso, módulos, lecciones y ejercicios.
+- 4 tipos de ejercicio: opción múltiple, verdadero/falso, completar SQL y ordenar consulta.
+- Lección adaptativa con vidas, temporizador, XP, racha e insignias.
+- Al perder una lección: resumen de fallos con respuesta correcta y explicación.
+- Repaso inmediato de fallos y lección personalizada con preguntas recurrentes.
+- Dashboard de fortalezas/debilidades por materia, módulo y lección.
+- Panel docente con KPIs, radar de errores y semáforo de estudiantes.
+- Configuración de servidor (host/puerto) desde la app.
+- Persistencia real en PostgreSQL.
 
 ## Estructura del repositorio
 
 ```text
 .
-├── agents.md                  # Especificación canónica para desarrolladores y agentes
+├── AGENTS.md                  # Especificación del proyecto
 ├── docs/
-│   ├── agents.md              # Copia de la especificación dentro de docs/
-│   └── modelo_base_datos_sabd.md
+│   ├── plan_beta_solzen.md    # Plan, hallazgos y seguimiento de la beta
+│   ├── modelo_base_datos_sabd.md
+│   └── ...
 ├── database/
-│   ├── 01_schema.sql          # Tablas, ENUM/CHECK, PK/FK e índices
-│   ├── 02_views.sql           # Vistas analíticas para el docente
-│   ├── 03_seed.sql            # 1 docente, 2 estudiantes, Módulo 1 con 3 lecciones y 15 ejercicios
-│   ├── docker-compose.yml     # Levanta PostgreSQL y ejecuta los scripts automáticamente
-│   └── .env.example           # Variables de entorno sin secretos
-└── app/                       # Aplicación Flutter (paquete tutor_adaptativo_sabd)
+│   ├── 01_schema.sql          # Tablas, restricciones e índices
+│   ├── 02_views.sql           # Vistas analíticas
+│   ├── 03_seed.sql            # Seed generado (SABD + Programación)
+│   └── 04_triggers.sql        # Funciones y triggers
+├── tools/
+│   ├── content/               # Generador del seed curricular
+│   └── server/                # API FastAPI + PostgreSQL portable
+└── app/
     ├── lib/
-    │   ├── core/              # Configuración, router, tema, widgets compartidos
+    │   ├── core/              # Config, red, router, tema, widgets
     │   └── features/
-    │       ├── auth/          # Selector de perfil de prueba (sin autenticación)
-    │       ├── learning/      # Ruta, lecciones, resumen y gamificación
-    │       └── adaptive_engine/ # Fórmulas puras del Módulo 3 y selección de ejercicios
-    └── test/                  # Pruebas unitarias y de widget
+    │       ├── auth/          # Perfiles y sesión
+    │       ├── subjects/      # Materias, contenido y editor
+    │       ├── learning/      # Sesiones, intentos y repaso
+    │       ├── analytics/     # Progreso y panel docente
+    │       └── settings/      # Servidor local
+    └── test/
 ```
 
-## Inicio rápido (lanzador de escritorio, sin Docker)
+## Base de datos
 
-1. Ejecuta `tools\launcher\dist\TutorAdaptativoSABD.exe`.
-2. Pulsa **Iniciar todo**: arranca PostgreSQL, crea la base con sus scripts la primera vez, levanta la aplicación y abre el navegador en `http://localhost:8080`.
-3. Pulsa **Detener todo** al terminar.
+El esquema v2 está normalizado en 3FN e incluye:
 
-Detalles, requisitos y cómo generar el ejecutable en [`tools/launcher/README.md`](tools/launcher/README.md).
+- `materias`, `materia_estudiantes`, `modulos`, `lecciones`, `ejercicios`, `opciones_ejercicio`.
+- `intentos_ejercicio` con `sesion_id`, contexto `LECCION`/`REPASO` y trazabilidad de dominio.
+- `progreso_modulo_usuario`, `gamificacion_usuario`, `insignias`, `usuario_insignias` y `recompensas_leccion`.
+- Vistas `vw_kpi_materia`, `vw_deficiencias_por_materia`, `vw_semaforo_estudiantes` y `vw_progreso_leccion_usuario`.
+- Triggers que calculan dominio, dificultad, errores consecutivos, XP, nivel, racha e insignias.
 
-Docker sigue disponible en `database/docker-compose.yml` como alternativa opcional.
-## Aplicación Flutter
+El seed se regenera con:
 
-Requisitos: Flutter SDK 3.27 o superior (probado con Flutter 3.50.1 / Dart 3.14).
-
-```bash
-cd app
-flutter pub get
-flutter analyze
-flutter test
-flutter run -d chrome          # Web
-flutter run                    # Android/iOS/escritorio, según dispositivo disponible
+```powershell
+python tools\content\generate_seed.py
 ```
 
-Los datos de la aplicación provienen de un repositorio en memoria que replica exactamente `database/03_seed.sql`. La interfaz `LearningRepository` permite conectar una API REST o Supabase/PostgreSQL sin modificar las pantallas (cambiar la implementación en `learningRepositoryProvider`).
+## Motor adaptativo
 
-## Motor adaptativo (Módulo 3)
-
-Fórmulas implementadas literalmente en `app/lib/features/adaptive_engine/domain/adaptive_calculator.dart`:
+Fórmulas implementadas en `app/lib/features/adaptive_engine/domain/adaptive_calculator.dart` y en el trigger `fn_procesar_intento_adaptativo` de PostgreSQL:
 
 | Caso | Ajuste del dominio M |
 | --- | --- |
@@ -67,15 +154,45 @@ Fórmulas implementadas literalmente en `app/lib/features/adaptive_engine/domain
 | Acierto lento (t > t_ref) | +(3 + 0.5·d) |
 | Error | −(8 − d) |
 
-`M_nuevo = clamp(M + ΔM, 0, 100)`. Umbrales de dificultad: M < 25 → 1; < 45 → 2; < 65 → 3; < 85 → 4; ≥ 85 → 5. Dos errores consecutivos reducen la dificultad objetivo en 1 (mínimo 1) y activan un ejercicio de refuerzo.
+`M_nuevo = clamp(M + ΔM, 0, 100)`. Dificultad: M < 25 → 1; < 45 → 2; < 65 → 3; < 85 → 4; ≥ 85 → 5. Dos errores consecutivos bajan la dificultad y activan refuerzo. El repaso otorga 50% de XP.
 
-Las pruebas en `app/test/features/adaptive_engine/` verifican la subida de dificultad tras aciertos, la bajada tras errores consecutivos y los límites `clamp(0, 100)`.
+## Pruebas
 
-## Convenciones
+Flutter:
 
-- Commits con [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/): `feat(db):`, `feat(app):`, `chore:`, `test:`, `docs:`.
-- Ningún secreto en el repositorio. `.env` y llaves están excluidos por `.gitignore`.
-- La lógica adaptativa vive en funciones puras del dominio; los widgets no contienen reglas de negocio.
+```powershell
+cd app
+flutter analyze
+flutter test
+```
+
+Servidor (integración real con PostgreSQL temporal):
+
+```powershell
+python -m pip install -r tools\server\requirements-dev.txt
+cd tools\server
+python -m pytest tests -q
+```
+
+Las 13 pruebas levantan un clúster PostgreSQL 16 aislado con `database/`,
+aplican los triggers y verifican API, dominio, XP, repaso, insignias, analítica
+y restricciones de integridad. El servidor también expone `/docs` (Swagger) y
+`/api/health` para pruebas manuales. Flutter mantiene 9 pruebas del cálculo
+adaptativo.
+
+## Documentación
+
+- [`docs/plan_beta_solzen.md`](docs/plan_beta_solzen.md): plan, decisiones, hallazgos y seguimiento.
+- [`docs/modelo_base_datos_sabd.md`](docs/modelo_base_datos_sabd.md): modelo relacional y defensa.
+- [`tools/server/README.md`](tools/server/README.md): servidor portable y puertos.
+
+## Limitaciones conocidas
+
+- No hay autenticación real: los perfiles son locales y el control de rol es de prototipo.
+- El servidor debe correr en la PC; el APK no funciona solo.
+- La analítica docente muestra métricas y ranking, pero las gráficas históricas
+  quedan para una siguiente iteración.
+- El paquete de entrega vigente es `dist/SolzenDelta-v0.4.0.zip`.
 
 ## Licencia
 

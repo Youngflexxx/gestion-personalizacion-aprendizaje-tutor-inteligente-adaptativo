@@ -21,8 +21,9 @@ class ThemeToggleButton extends ConsumerWidget {
     return IconButton(
       tooltip: isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro',
       onPressed: () {
-        ref.read(themeModeProvider.notifier).state =
-            isDark ? ThemeMode.light : ThemeMode.dark;
+        ref
+            .read(themeModeProvider.notifier)
+            .set(isDark ? ThemeMode.light : ThemeMode.dark);
       },
       icon: Icon(
         isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,

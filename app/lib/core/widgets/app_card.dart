@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
-/// Tarjeta base con bordes redondeados y sombra suave.
+/// Tarjeta base de Solzen.
+///
+/// Usa una superficie tonal con borde fino en lugar de sombras profundas,
+/// para que la interfaz se sienta más cercana a Material 3.
 class AppCard extends StatelessWidget {
   const AppCard({
     required this.child,
@@ -22,36 +25,21 @@ class AppCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final content = Container(
-      padding: padding,
-      decoration: BoxDecoration(
-        color: color ?? scheme.surface,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-        border: Border.all(
-          color: borderColor ?? scheme.outlineVariant.withValues(alpha: 0.45),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.045),
-            blurRadius: 26,
-            offset: const Offset(0, 12),
-          ),
-        ],
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+      side: BorderSide(
+        color: borderColor ?? scheme.outlineVariant.withValues(alpha: 0.55),
       ),
-      child: child,
     );
 
-    if (onTap == null) {
-      return content;
-    }
-
     return Material(
-      color: Colors.transparent,
+      color: color ?? scheme.surface,
+      shape: shape,
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-        child: content,
+        customBorder: shape,
+        child: Padding(padding: padding, child: child),
       ),
     );
   }

@@ -1,9 +1,9 @@
 name: tutor_adaptativo_sabd
 description: >-
-  Tutor Inteligente de Micro-Aprendizaje Adaptativo para la materia
+  Solzen: tutor inteligente de micro-aprendizaje adaptativo para la materia
   Sistemas Administradores de Bases de Datos (SABD).
 publish_to: "none"
-version: 0.1.0+1
+version: 0.4.0+4
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -16,6 +16,10 @@ dependencies:
   flutter_web_plugins:
     sdk: flutter
   go_router: ^14.8.1
+  http: ^1.2.2
+  shared_preferences: ^2.3.2
+  uuid: ^4.5.1
+  confetti: ^0.8.0
 
 dev_dependencies:
   flutter_test:
@@ -24,3 +28,12 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/branding/solzen_icon.png
+  fonts:
+    - family: DMSans
+      fonts:
+        - asset: assets/fonts/DMSans.ttf
+    - family: Fraunces
+      fonts:
+        - asset: assets/fonts/Fraunces.ttf

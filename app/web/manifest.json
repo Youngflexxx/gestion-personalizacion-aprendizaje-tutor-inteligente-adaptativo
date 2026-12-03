@@ -1,11 +1,11 @@
-{
-    "name": "tutor_adaptativo_sabd",
-    "short_name": "tutor_adaptativo_sabd",
+﻿{
+    "name": "Solzen",
+    "short_name": "Solzen",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F6F6F2",
+    "theme_color": "#4F5BD5",
+    "description": "Tutor adaptativo de micro-aprendizaje para Sistemas Administradores de Bases de Datos.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
@@ -33,3 +33,4 @@
         }
     ]
 }
+

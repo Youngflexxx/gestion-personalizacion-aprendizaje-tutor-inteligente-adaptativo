@@ -115,8 +115,7 @@ abstract final class AdaptiveCalculator {
       expectedTimeMs: expectedTimeMs,
     );
     final newMastery = clampMastery(currentMastery + delta);
-    final newErrors =
-        isCorrect ? 0 : (previousConsecutiveErrors + 1);
+    final newErrors = isCorrect ? 0 : (previousConsecutiveErrors + 1);
     final needsReinforcement = newErrors >= reinforcementThreshold;
     final baseDifficulty = difficultyForMastery(newMastery);
     final targetDifficulty = needsReinforcement
