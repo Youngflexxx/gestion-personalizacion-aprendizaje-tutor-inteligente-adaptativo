@@ -91,6 +91,37 @@ jobs:
       - name: Generate Drift database code
         run: dart run build_runner build
 
+      - name: Setup Gradle cache & Maven Central mirror (avoid 429 rate limits)
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Configure Google Maven Central mirror
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat << 'EOF' > ~/.gradle/init.d/mirror.gradle
+          def mirrorUrl = "https://maven-central.storage-download.googleapis.com/maven2"
+          def rewriteRepos = { repos ->
+            repos.all { repo ->
+              if (repo instanceof MavenArtifactRepository) {
+                def u = repo.url.toString()
+                if (u.startsWith("https://repo.maven.apache.org/maven2") || u.startsWith("https://repo1.maven.org/maven2")) {
+                  repo.setUrl(mirrorUrl)
+                }
+              }
+            }
+            repos.addFirst(repos.maven { url = uri(mirrorUrl) })
+          }
+          gradle.settingsEvaluated { settings ->
+            rewriteRepos(settings.pluginManagement.repositories)
+            rewriteRepos(settings.dependencyResolutionManagement.repositories)
+          }
+          allprojects {
+            buildscript {
+              rewriteRepos(repositories)
+            }
+            rewriteRepos(repositories)
+          }
+          EOF
+
       - name: Build Android APK Release
         run: flutter build apk --release
 
