@@ -19,11 +19,22 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
+      - name: Setup Flutter (Windows)
+        shell: pwsh
+        working-directory: ${{ github.workspace }}
+        run: |
+          $meta = Invoke-RestMethod "https://storage.googleapis.com/flutter_infra_release/releases/releases_windows.json"
+          $stableHash = $meta.current_release.stable
+          $release = $meta.releases | Where-Object { $_.hash -eq $stableHash } | Select-Object -First 1
+          $url = "$($meta.base_url)/$($release.archive)"
+          Write-Host "Descargando Flutter $($release.version) desde $url"
+          $zipPath = Join-Path $env:RUNNER_TEMP "flutter.zip"
+          $flutterRoot = Join-Path $env:RUNNER_TEMP "flutter_sdk"
+          curl.exe -L -s -o $zipPath $url
+          Expand-Archive -Path $zipPath -DestinationPath $flutterRoot -Force
+          $binDir = Join-Path $flutterRoot "flutter\bin"
+          Add-Content -Path $env:GITHUB_PATH -Value $binDir
+          & (Join-Path $binDir "flutter.bat") --version
 
       - name: Install dependencies
         run: flutter pub get
