@@ -12,16 +12,17 @@ jobs:
   build-windows:
     name: Windows Standalone (Offline-First)
     runs-on: windows-latest
-    defaults:
-      run:
-        working-directory: app
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Prepare short build path (avoid Windows MAX_PATH 260-char limit)
+        shell: pwsh
+        run: |
+          Copy-Item -Path "${{ github.workspace }}\app" -Destination "C:\s" -Recurse -Force
+
       - name: Setup Flutter (Windows)
         shell: pwsh
-        working-directory: ${{ github.workspace }}
         run: |
           $meta = Invoke-RestMethod "https://storage.googleapis.com/flutter_infra_release/releases/releases_windows.json"
           $stableHash = $meta.current_release.stable
@@ -37,24 +38,28 @@ jobs:
           & (Join-Path $binDir "flutter.bat") --version
 
       - name: Install dependencies
+        working-directory: C:\s
         run: flutter pub get
 
       - name: Generate Drift database code
+        working-directory: C:\s
         run: dart run build_runner build
 
       - name: Analyze & Test
+        working-directory: C:\s
         run: |
           flutter analyze
           flutter test
 
       - name: Build Windows Release
+        working-directory: C:\s
         run: flutter build windows --release
 
       - name: Upload Windows Standalone Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Solzen-Windows-Standalone
-          path: app/build/windows/x64/runner/Release/
+          path: C:\s\build\windows\x64\runner\Release\
           retention-days: 14
 
   build-android:
