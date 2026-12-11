@@ -207,14 +207,22 @@ class AnaliticaDocente {
     required this.kpis,
     required this.deficiencias,
     required this.semaforo,
+    this.desdeCache = false,
+    this.obtenidoEn,
   });
 
   final int materiaId;
   final KpiMateria? kpis;
   final List<Deficiencia> deficiencias;
   final List<EstudianteSemaforo> semaforo;
+  final bool desdeCache;
+  final String? obtenidoEn;
 
-  factory AnaliticaDocente.fromJson(Map<String, dynamic> json) {
+  factory AnaliticaDocente.fromJson(
+    Map<String, dynamic> json, {
+    bool desdeCache = false,
+    String? obtenidoEn,
+  }) {
     final kpiJson = json['kpis'];
     return AnaliticaDocente(
       materiaId: (json['materia_id'] as num).toInt(),
@@ -227,6 +235,8 @@ class AnaliticaDocente {
           .map((item) =>
               EstudianteSemaforo.fromJson(item as Map<String, dynamic>))
           .toList(growable: false),
+      desdeCache: desdeCache,
+      obtenidoEn: obtenidoEn,
     );
   }
 }

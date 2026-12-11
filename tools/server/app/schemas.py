@@ -73,6 +73,7 @@ class LeccionUpdate(BaseModel):
 
 
 class OpcionCreate(BaseModel):
+    id: int | None = None
     texto_opcion: str = Field(min_length=1)
     es_correcta: bool = False
     orden_correcto: int | None = Field(default=None, ge=1)
@@ -96,6 +97,7 @@ class IntentoCreate(BaseModel):
     tiempo_respuesta_ms: int = Field(gt=0)
     opcion_id: int | None = None
     orden_opciones: list[int] | None = None
+    uuid: str | None = None
 
 
 class FinalizarRequest(BaseModel):

@@ -105,6 +105,34 @@ class SolzenApi {
     return data as Map<String, dynamic>;
   }
 
+  Future<Map<String, dynamic>> syncPull({
+    required int usuarioId,
+    required Map<int, int> versiones,
+    required int cursorIntentos,
+  }) async {
+    final data = await _request('POST', '/api/sync/pull', body: {
+      'usuario_id': usuarioId,
+      'versiones': {
+        for (final entry in versiones.entries) entry.key.toString(): entry.value,
+      },
+      'cursor_intentos': cursorIntentos,
+    });
+    return data as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> syncPush({
+    required int usuarioId,
+    required String instanciaId,
+    required List<Map<String, dynamic>> ops,
+  }) async {
+    final data = await _request('POST', '/api/sync/push', body: {
+      'usuario_id': usuarioId,
+      'instancia_id': instanciaId,
+      'ops': ops,
+    });
+    return data as Map<String, dynamic>;
+  }
+
   // -------------------------------------------------------------------------
   // Perfiles
   // -------------------------------------------------------------------------
@@ -420,7 +448,7 @@ class SolzenApi {
     );
   }
 
-  Future<AnaliticaDocente> analitica({
+  Future<Map<String, dynamic>> analiticaRaw({
     required int materiaId,
     required int docenteId,
   }) async {
@@ -429,6 +457,14 @@ class SolzenApi {
       '/api/materias/$materiaId/analitica',
       query: {'docente_id': docenteId},
     ) as Map<String, dynamic>;
+    return data;
+  }
+
+  Future<AnaliticaDocente> analitica({
+    required int materiaId,
+    required int docenteId,
+  }) async {
+    final data = await analiticaRaw(materiaId: materiaId, docenteId: docenteId);
     return AnaliticaDocente.fromJson(data);
   }
 }

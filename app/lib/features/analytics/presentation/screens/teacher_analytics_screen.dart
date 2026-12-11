@@ -64,6 +64,39 @@ class _TeacherAnalyticsScreenState
                     color: scheme.onSurfaceVariant,
                   ),
                 ),
+                if (data.desdeCache) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: scheme.secondaryContainer,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.cloud_off,
+                          size: 16,
+                          color: scheme.onSecondaryContainer,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            data.obtenidoEn == null
+                                ? 'Mostrando último resumen guardado sin conexión.'
+                                : 'Sin conexión · datos guardados el ${data.obtenidoEn!.split('T').first}.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.onSecondaryContainer,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 20),
                 if (data.kpis != null) _KpiGrid(kpis: data.kpis!),
                 const SizedBox(height: 28),

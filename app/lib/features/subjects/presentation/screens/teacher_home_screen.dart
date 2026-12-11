@@ -9,6 +9,7 @@ import '../../../../core/widgets/app_modal_sheet.dart';
 import '../../../../core/widgets/gamified_progress_bar.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/solzen_wordmark.dart';
+import '../../../../core/widgets/sync_status_banner.dart';
 import '../../../../core/widgets/theme_toggle_button.dart';
 import '../../../auth/presentation/widgets/profile_tab.dart';
 import '../../../subjects/domain/materia.dart';
@@ -51,9 +52,19 @@ class _TeacherHomeScreenState extends ConsumerState<TeacherHomeScreen> {
       body: LayoutBuilder(
         builder: (context, constraints) {
           final wide = constraints.maxWidth >= 900;
-          final content = IndexedStack(
-            index: _index,
-            children: const [_TeacherSubjectsTab(), ProfileTab()],
+          final content = Column(
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: SyncStatusBanner(),
+              ),
+              Expanded(
+                child: IndexedStack(
+                  index: _index,
+                  children: const [_TeacherSubjectsTab(), ProfileTab()],
+                ),
+              ),
+            ],
           );
           if (!wide) {
             return SafeArea(top: false, child: content);

@@ -340,7 +340,7 @@ BEGIN
         v_ultima_fecha := NULL;
     END IF;
 
-    v_fecha_hoy := (NEW.fecha_intento AT TIME ZONE 'UTC')::DATE;
+    v_fecha_hoy := (NEW.fecha_intento AT TIME ZONE 'America/Caracas')::DATE;
 
     IF v_ultima_fecha IS NULL THEN
         v_racha_nueva := 1;

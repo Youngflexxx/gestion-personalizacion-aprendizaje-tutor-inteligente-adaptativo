@@ -24,7 +24,13 @@ DB_NAME = "tutor_adaptativo_sabd"
 DB_USER = "postgres"
 DEFAULT_PG_PORT = 55432
 DEFAULT_WEB_PORT = 8080
-SCRIPTS = ["01_schema.sql", "02_views.sql", "03_seed.sql"]
+SCRIPTS = [
+    "01_schema.sql",
+    "04_triggers.sql",
+    "05_sync.sql",
+    "03_seed.sql",
+    "02_views.sql",
+]
 NO_WINDOW = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
 
 

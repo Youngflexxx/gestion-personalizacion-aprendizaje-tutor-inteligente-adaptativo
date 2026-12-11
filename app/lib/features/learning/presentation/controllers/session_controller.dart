@@ -5,7 +5,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../../core/config/app_config.dart';
 import '../../../../core/network/api_exception.dart';
-import '../../../../core/network/solzen_api.dart';
+import '../../data/learning_repository.dart';
 import '../../domain/sesion.dart';
 
 /// Estado de una sesión de lección o repaso.
@@ -108,7 +108,7 @@ class SessionState {
 /// Orquesta la sesión: temporizador, respuestas, vidas y cierre.
 class SessionController extends ChangeNotifier {
   factory SessionController({
-    required SolzenApi api,
+    required LearningRepository repository,
     required int usuarioId,
     required SesionLeccion sesion,
     VoidCallback? onDataChanged,
@@ -118,7 +118,7 @@ class SessionController extends ChangeNotifier {
       sesion.dificultadObjetivo,
     );
     return SessionController._(
-      api: api,
+      repository: repository,
       usuarioId: usuarioId,
       sesion: sesion,
       cola: cola,
@@ -127,12 +127,12 @@ class SessionController extends ChangeNotifier {
   }
 
   SessionController._({
-    required SolzenApi api,
+    required LearningRepository repository,
     required int usuarioId,
     required SesionLeccion sesion,
     required List<EjercicioSesion> cola,
     required VoidCallback? onDataChanged,
-  })  : _api = api,
+  })  : _repository = repository,
         _usuarioId = usuarioId,
         _onDataChanged = onDataChanged,
         _sesionId = const Uuid().v4(),
@@ -159,7 +159,7 @@ class SessionController extends ChangeNotifier {
     _stopwatch.start();
   }
 
-  final SolzenApi _api;
+  final LearningRepository _repository;
   final int _usuarioId;
   final String _sesionId;
   final VoidCallback? _onDataChanged;
@@ -212,7 +212,7 @@ class SessionController extends ChangeNotifier {
     _stopwatch.stop();
     final tiempoMs = math.max(1, _stopwatch.elapsedMilliseconds);
     try {
-      final resultado = await _api.registrarIntento(
+      final resultado = await _repository.recordAttempt(
         usuarioId: _usuarioId,
         ejercicioId: ejercicio.id,
         sesionId: _sesionId,
@@ -288,16 +288,17 @@ class SessionController extends ChangeNotifier {
     _set(_state.copyWith(finalizando: true, error: null));
     try {
       final resumen = _state.sesion.esRepaso
-          ? await _api.finalizarRepaso(
+          ? await _repository.finalizeReviewSession(
               sesionId: _sesionId,
               usuarioId: _usuarioId,
+              materiaId: _state.sesion.materiaId,
+              materiaNombre: _state.sesion.materiaNombre,
               vidasRestantes: _state.vidas,
             )
-          : await _api.finalizarSesion(
+          : await _repository.finalizeLessonSession(
               sesionId: _sesionId,
               usuarioId: _usuarioId,
               leccionId: _state.sesion.leccion?.id ?? 0,
-              contexto: 'LECCION',
               vidasRestantes: _state.vidas,
             );
       _set(_state.copyWith(finalizando: false, resumen: resumen));

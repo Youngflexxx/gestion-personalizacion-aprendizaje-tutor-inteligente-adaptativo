@@ -6,7 +6,7 @@
 --           sesión y recompensas de lección.
 --
 -- ORDEN DE APLICACIÓN:
---   01_schema.sql -> 04_triggers.sql -> 03_seed.sql -> 02_views.sql
+--   01_schema.sql -> 04_triggers.sql -> 05_sync.sql -> 03_seed.sql -> 02_views.sql
 -- ============================================================================
 
 BEGIN;

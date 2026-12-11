@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/network/api_providers.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/error_panel.dart';
@@ -13,6 +12,7 @@ import '../../../../core/widgets/tutor_tip_card.dart';
 import '../../../auth/presentation/providers/session_providers.dart'
     hide SessionState;
 import '../../../subjects/presentation/providers/subject_providers.dart';
+import '../../data/learning_repository.dart';
 import '../../domain/sesion.dart';
 import '../controllers/session_controller.dart';
 import '../providers/solzen_providers.dart';
@@ -70,7 +70,7 @@ class _SessionViewState extends ConsumerState<SessionView> {
     super.initState();
     final perfil = ref.read(currentPerfilProvider);
     _controller = SessionController(
-      api: ref.read(solzenApiProvider),
+      repository: ref.read(learningRepositoryProvider),
       usuarioId: perfil?.id ?? 0,
       sesion: widget.sesion,
       onDataChanged: () {

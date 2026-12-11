@@ -112,7 +112,8 @@ Incluye **PC web + Android** con el mismo servidor:
 │   ├── 01_schema.sql          # Tablas, restricciones e índices
 │   ├── 02_views.sql           # Vistas analíticas
 │   ├── 03_seed.sql            # Seed generado (SABD + Programación)
-│   └── 04_triggers.sql        # Funciones y triggers
+│   ├── 04_triggers.sql        # Funciones y triggers
+│   └── 05_sync.sql            # Migración idempotente Offline-First (uuid, versiones, outbox)
 ├── tools/
 │   ├── content/               # Generador del seed curricular
 │   └── server/                # API FastAPI + PostgreSQL portable
@@ -136,7 +137,8 @@ El esquema v2 está normalizado en 3FN e incluye:
 - `intentos_ejercicio` con `sesion_id`, contexto `LECCION`/`REPASO` y trazabilidad de dominio.
 - `progreso_modulo_usuario`, `gamificacion_usuario`, `insignias`, `usuario_insignias` y `recompensas_leccion`.
 - Vistas `vw_kpi_materia`, `vw_deficiencias_por_materia`, `vw_semaforo_estudiantes` y `vw_progreso_leccion_usuario`.
-- Triggers que calculan dominio, dificultad, errores consecutivos, XP, nivel, racha e insignias.
+- Triggers que calculan dominio, dificultad, errores consecutivos, XP, nivel, racha (`America/Caracas`) e insignias.
+- Soporte **Offline-First** (`database/05_sync.sql`): `servidor_meta` (`instancia_id`), `sync_operaciones`, `version_contenido` en `materias`, y columnas `uuid`/`origen`/`recibido_en` en `intentos_ejercicio`. En Android/Desktop la app usa **Drift (SQLite)** con sincronización bidireccional mediante `POST /api/sync/pull` y `POST /api/sync/push`; en Web se mantiene modo solo-online.
 
 El seed se regenera con:
 
@@ -189,10 +191,10 @@ adaptativo.
 ## Limitaciones conocidas
 
 - No hay autenticación real: los perfiles son locales y el control de rol es de prototipo.
-- El servidor debe correr en la PC; el APK no funciona solo.
-- La analítica docente muestra métricas y ranking, pero las gráficas históricas
-  quedan para una siguiente iteración.
-- El paquete de entrega vigente es `dist/SolzenDelta-v0.4.0.zip`.
+- En Android/Desktop el flujo del estudiante (materias, lecciones, repaso y progreso) funciona **sin conexión** tras la hidratación inicial y sincroniza al reconectar con el servidor. Crear perfiles, unirse a materias y editar contenido docente requieren conexión.
+- **Multi-dispositivo:** no se soporta el uso simultáneo del mismo estudiante en varios teléfonos offline; los intentos se ordenan por `fecha_intento` dentro de cada lote de sincronización.
+- Si el servidor se reinicia con `--reset`, la app detecta el cambio de `instancia_id`, limpia el caché local y avisa al usuario si había respuestas pendientes descartadas.
+- La analítica docente muestra métricas y ranking (con caché de solo lectura offline), pero las gráficas históricas quedan para una siguiente iteración.
 
 ## Licencia
 

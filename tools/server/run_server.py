@@ -291,6 +291,18 @@ class SolzenServer:
         )
         return result.returncode == 0 and result.stdout.strip() == "1"
 
+    def _sync_schema_exists(self) -> bool:
+        result = self._psql(
+            [
+                "-d",
+                DB_NAME,
+                "-tAc",
+                "SELECT 1 FROM information_schema.tables "
+                "WHERE table_schema='public' AND table_name='servidor_meta'",
+            ]
+        )
+        return result.returncode == 0 and result.stdout.strip() == "1"
+
     def prepare_database(self) -> None:
         if self.reset and self._database_exists():
             print("Eliminando la base anterior (--reset)...")
@@ -330,12 +342,24 @@ class SolzenServer:
             )
 
         if self._schema_exists() and not self.reset:
+            if not self._sync_schema_exists():
+                sync_path = self.database_dir / "05_sync.sql"
+                if sync_path.is_file():
+                    print("Actualizando base existente con 05_sync.sql...")
+                    check(
+                        self._psql(
+                            ["-d", DB_NAME, "-v", "ON_ERROR_STOP=1", "-f", str(sync_path)],
+                            timeout=300,
+                        ),
+                        "carga de 05_sync.sql",
+                    )
             print("La base ya tiene el esquema de Solzen.")
             return
 
         scripts = [
             "01_schema.sql",
             "04_triggers.sql",
+            "05_sync.sql",
             "03_seed.sql",
             "02_views.sql",
         ]

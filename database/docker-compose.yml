@@ -17,8 +17,10 @@ services:
       # Los scripts se ejecutan una sola vez, en orden alfabético, cuando el
       # volumen de datos está vacío (primer arranque del contenedor).
       - ./01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
-      - ./02_views.sql:/docker-entrypoint-initdb.d/02_views.sql:ro
-      - ./03_seed.sql:/docker-entrypoint-initdb.d/03_seed.sql:ro
+      - ./04_triggers.sql:/docker-entrypoint-initdb.d/02_triggers.sql:ro
+      - ./05_sync.sql:/docker-entrypoint-initdb.d/03_sync.sql:ro
+      - ./03_seed.sql:/docker-entrypoint-initdb.d/04_seed.sql:ro
+      - ./02_views.sql:/docker-entrypoint-initdb.d/05_views.sql:ro
     healthcheck:
       test:
         [

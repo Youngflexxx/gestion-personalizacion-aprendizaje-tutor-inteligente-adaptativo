@@ -173,6 +173,7 @@ def database_url() -> str:
         )
         _apply_sql(psql, port, "solzen_test", "01_schema.sql")
         _apply_sql(psql, port, "solzen_test", "04_triggers.sql")
+        _apply_sql(psql, port, "solzen_test", "05_sync.sql")
         _apply_sql(psql, port, "solzen_test", "03_seed.sql")
         _apply_sql(psql, port, "solzen_test", "02_views.sql")
 

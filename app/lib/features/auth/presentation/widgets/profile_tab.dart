@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/sync/sync_engine.dart';
 import '../../../../core/utils/text_utils.dart';
 import '../../../../core/widgets/about_solzen_dialog.dart';
 import '../../../../core/widgets/app_card.dart';
@@ -19,6 +20,7 @@ class ProfileTab extends ConsumerWidget {
     final scheme = theme.colorScheme;
     final perfil = ref.watch(currentPerfilProvider);
     final gamification = ref.watch(gamificationProvider);
+    final sync = ref.watch(syncEngineProvider);
 
     if (perfil == null) {
       return const Center(child: CircularProgressIndicator());
@@ -102,6 +104,34 @@ class ProfileTab extends ConsumerWidget {
           padding: EdgeInsets.zero,
           child: Column(
             children: [
+              _SettingsTile(
+                title: sync.isSyncing
+                    ? 'Sincronizando...'
+                    : 'Sincronizar ahora',
+                subtitle: sync.isOffline
+                    ? 'Sin conexión · ${sync.pendingCount} cambios pendientes'
+                    : sync.pendingCount > 0
+                        ? '${sync.pendingCount} cambios pendientes por subir'
+                        : 'En línea · todo sincronizado',
+                onTap: sync.isSyncing
+                    ? () {}
+                    : () async {
+                        final ok = await ref
+                            .read(syncEngineProvider.notifier)
+                            .syncNow();
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              ok
+                                  ? 'Sincronización completada.'
+                                  : 'No se pudo conectar con el servidor.',
+                            ),
+                          ),
+                        );
+                      },
+              ),
+              const Divider(),
               _SettingsTile(
                 title: 'Servidor local',
                 subtitle: 'Host, puerto y prueba de conexión',

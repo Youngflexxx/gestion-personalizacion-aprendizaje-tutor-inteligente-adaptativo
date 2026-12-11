@@ -2,7 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/network/api_exception.dart';
-import '../../../../core/network/api_providers.dart';
+import '../../../../core/sync/sync_pull_service.dart';
+import '../../data/profile_repository.dart';
 import '../../domain/perfil.dart';
 
 class SessionState {
@@ -34,7 +35,7 @@ class SessionState {
   }
 }
 
-/// Sesión local persistida por ID de perfil.
+/// Sesión local persistida por ID de perfil, con respaldo offline en Drift.
 class SessionNotifier extends StateNotifier<SessionState> {
   SessionNotifier(this.ref) : super(const SessionState()) {
     load();
@@ -53,23 +54,47 @@ class SessionNotifier extends StateNotifier<SessionState> {
       }
       return;
     }
+
+    final repo = ref.read(profileRepositoryProvider);
+    final pullService = ref.read(syncPullServiceProvider);
+
     try {
-      final perfil = await ref.read(solzenApiProvider).perfil(savedId);
+      final perfil = await repo.fetchRemoteProfile(savedId);
+      await repo.cacheProfile(perfil);
+      try {
+        await pullService.pull(savedId);
+      } catch (_) {
+        // Si falla el pull tras obtener perfil, continuamos con caché previo.
+      }
       if (mounted) {
         state = SessionState(perfil: perfil, loading: false);
       }
     } on ApiException catch (error) {
       if (error.statusCode == 404) {
         await prefs.remove(_userIdKey);
+        await repo.clearLocalSession();
         if (mounted) {
           state = const SessionState(loading: false);
         }
-      } else if (mounted) {
-        state = SessionState(loading: false, error: error.message);
+        return;
+      }
+      // Servidor no disponible: intentar cargar perfil desde Drift.
+      final cached = await repo.getCachedProfile(savedId);
+      if (mounted) {
+        if (cached != null) {
+          state = SessionState(perfil: cached, loading: false);
+        } else {
+          state = SessionState(loading: false, error: error.message);
+        }
       }
     } catch (error) {
+      final cached = await repo.getCachedProfile(savedId);
       if (mounted) {
-        state = SessionState(loading: false, error: error.toString());
+        if (cached != null) {
+          state = SessionState(perfil: cached, loading: false);
+        } else {
+          state = SessionState(loading: false, error: error.toString());
+        }
       }
     }
   }
@@ -77,14 +102,23 @@ class SessionNotifier extends StateNotifier<SessionState> {
   Future<void> select(Perfil perfil) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_userIdKey, perfil.id);
-    state = SessionState(perfil: perfil, loading: false);
+    final repo = ref.read(profileRepositoryProvider);
+    await repo.cacheProfile(perfil);
+    try {
+      await ref.read(syncPullServiceProvider).pull(perfil.id);
+    } catch (_) {
+      // Continuar con el perfil seleccionado aunque no se haya podido hidratar.
+    }
+    if (mounted) {
+      state = SessionState(perfil: perfil, loading: false);
+    }
   }
 
   Future<Perfil> create({
     required String nombreCompleto,
     required String rol,
   }) async {
-    final perfil = await ref.read(solzenApiProvider).crearPerfil(
+    final perfil = await ref.read(profileRepositoryProvider).createProfile(
           nombreCompleto: nombreCompleto,
           rol: rol,
         );
@@ -95,8 +129,13 @@ class SessionNotifier extends StateNotifier<SessionState> {
   Future<void> refresh() async {
     final current = state.perfil;
     if (current == null) return;
+    final repo = ref.read(profileRepositoryProvider);
     try {
-      final perfil = await ref.read(solzenApiProvider).perfil(current.id);
+      final perfil = await repo.fetchRemoteProfile(current.id);
+      await repo.cacheProfile(perfil);
+      try {
+        await ref.read(syncPullServiceProvider).pull(current.id);
+      } catch (_) {}
       if (mounted) {
         state = SessionState(perfil: perfil, loading: false);
       }
@@ -110,6 +149,7 @@ class SessionNotifier extends StateNotifier<SessionState> {
   Future<void> logout() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_userIdKey);
+    await ref.read(profileRepositoryProvider).clearLocalSession();
     state = const SessionState(loading: false);
   }
 }
