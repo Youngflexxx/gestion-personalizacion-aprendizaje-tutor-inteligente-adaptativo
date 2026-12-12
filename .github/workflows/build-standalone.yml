@@ -110,14 +110,18 @@ jobs:
             }
           }
           gradle.settingsEvaluated { settings ->
-            rewriteUrlsOnly(settings.pluginManagement.repositories)
-            if (settings.pluginManagement.repositories.findByName("GoogleMavenCentralMirror") == null) {
-              def m = settings.pluginManagement.repositories.maven {
+            def pmRepos = settings.pluginManagement.repositories
+            if (pmRepos.isEmpty()) {
+              pmRepos.gradlePluginPortal()
+            }
+            rewriteUrlsOnly(pmRepos)
+            if (pmRepos.findByName("GoogleMavenCentralMirror") == null) {
+              def m = pmRepos.maven {
                 name = "GoogleMavenCentralMirror"
                 url = uri(mirrorUrl)
               }
-              settings.pluginManagement.repositories.remove(m)
-              settings.pluginManagement.repositories.addFirst(m)
+              pmRepos.remove(m)
+              pmRepos.addFirst(m)
             }
             rewriteUrlsOnly(settings.dependencyResolutionManagement.repositories)
           }
